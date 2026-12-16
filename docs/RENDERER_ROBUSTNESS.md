@@ -195,12 +195,14 @@ under it at the median.
   look at the cue P3 names (metallic's diffuse-to-specular trade). P2–P4
   were written and committed in b4c8d47 **before** this report, and their
   odds are left unchanged.
-- **Declared, not yet rendered.** B′ will render 6 R1 images of the same
-  scenes and views at **720 × 720**, with 4096 samples and seed 0, as Atlas
-  inputs (cloud-notes `60ce252`, `116d242`).
-  - No labels are read and no readout is computed.
-  - Their sha256s are recorded in a note before any Atlas call.
-  - They are disclosed again at the freeze.
+- **Rendered for B′.** 6 R1 images of the same scenes and views at
+  **720 × 720**, with 4096 samples and seed 0, as Atlas inputs.
+  - Declared in cloud-notes `60ce252` and `116d242`; rendered live and
+    finished at 20:35:09Z.
+  - Their sha256s were timestamped before any Atlas call (`1704719`).
+  - No labels were read and no readout was computed. The Mac's look check
+    of the inputs matches the 128 px previews: dark metal tops, bright
+    matte tops.
 
 **Apparatus checks passed in the sweep:**
 - **Live vs headless:** 55/55 bit-identical, including across a resume,
