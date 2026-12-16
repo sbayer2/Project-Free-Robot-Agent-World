@@ -22,7 +22,7 @@ as for F36. Until then the working name is **A2**.
 After the freeze, any change to §3–§6 is a dated, disclosed amendment, and
 none is made after the first full-arm render starts.
 
-**Freeze conditions (⚑ = open in this draft).**
+**Freeze conditions (all closed in draft 2; only the owner's freeze remains).**
 - ✔ `claude/a2-pilot` is pushed (head `7ecd533`). It holds the render
   script `scripts/a2_blender_render.py`: sha256 `18132cd2…`, unchanged
   since `4bf847a`, checked by the cloud on the pushed branch. It also holds
@@ -47,8 +47,8 @@ none is made after the first full-arm render starts.
   - log density required;
   - an ambiguous world is an error.
 - ✔ The full-arm render commands in §9 (Mac).
-- ⚑ The `a2_sweep.py gate-jobs` fix is pushed to `claude/a2-pilot` (Mac
-  `7f75b55`, local).
+- ✔ The `a2_sweep.py gate-jobs` fix is pushed to `claude/a2-pilot` (`7f75b55`,
+  branch head `d44c533`; checked by the cloud on the pushed branch).
   - Before it, gate-jobs read a sweep-only `group` field and would have
     failed on an A2 job list.
   - It now adds every test_000078 view when jobs carry no group. The sweep's
