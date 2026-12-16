@@ -288,7 +288,11 @@ def cmd_gate_jobs(a) -> None:
     with open(os.path.join(root, "jobs.json")) as fh:
         jobs = json.load(fh)
     hroot = root + "_headless"
-    pick = [i for i, j in enumerate(jobs) if i % 64 == 0 or j["group"] == "gate_n256_d0_s0"]
+    # Sweep jobs carry a "group"; A2 full-run jobs (a2_assemble_world.py jobs) do not,
+    # and there the gate adds every view of GATE_SCENE (safeguard B, 7ab2662).
+    pick = [i for i, j in enumerate(jobs) if i % 64 == 0
+            or j.get("group") == "gate_n256_d0_s0"
+            or ("group" not in j and j["scene"] == GATE_SCENE)]
     hj = []
     for i in pick:
         j = dict(jobs[i])
