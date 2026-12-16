@@ -155,6 +155,24 @@ eligible; cloud-notes `6f8cabf`).
 Every row sits at least 7.7× under the 0.05 bar at p90 and about 45–230×
 under it at the median.
 
+**Disclosed after draft 1 (b4c8d47), 2026-12-16.**
+- **What was rendered.** The Mac session rendered 6 more R1 previews, at
+  4096 samples, headless, for the B′ Atlas pilot (cloud-notes `919b86e`):
+  - 3 scenes with the highest metallic among roughness ≤ 0.3 (test_000288,
+    train_000250, train_000002);
+  - 3 with the lowest metallic among roughness ≥ 0.7 (train_000491,
+    train_000126, train_000205).
+- **What it reported.** No labels were read. It reported:
+  - the shiny metals show **dark, mirror-like top faces** in Cycles,
+    because the metal reflects the 0.4 world instead of catching the
+    overhead light diffusely;
+  - the matte boxes keep bright tops, as in MuJoCo;
+  - no MuJoCo image shows a visible specular highlight at 128 px.
+- **Bearing on §6.** Metallic tracks heaviness, so this is a qualitative
+  look at the cue P3 names (metallic's diffuse-to-specular trade). P2–P4
+  were written and committed in b4c8d47 **before** this report, and their
+  odds are left unchanged.
+
 **Apparatus checks passed in the sweep:**
 - **Live vs headless:** 55/55 bit-identical, including across a resume,
   an add-on change and OIDN on.
