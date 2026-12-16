@@ -46,7 +46,13 @@ none is made after the first full-arm render starts.
   - G-ctrl and apparatus-gate withholding;
   - log density required;
   - an ambiguous world is an error.
-- ⚑ The full-arm render command line in §9 (Mac).
+- ✔ The full-arm render commands in §9 (Mac).
+- ⚑ The `a2_sweep.py gate-jobs` fix is pushed to `claude/a2-pilot` (Mac
+  `7f75b55`, local).
+  - Before it, gate-jobs read a sweep-only `group` field and would have
+    failed on an A2 job list.
+  - It now adds every test_000078 view when jobs carry no group. The sweep's
+    gate list is unchanged (55), and a loud_cam R1 list gives 144.
 - No full-arm render has started. No readout of any Blender image has been
   computed, and no essence label has been read against a Blender image
   (true at this draft; §2 lists what has been rendered and looked at).
@@ -200,7 +206,8 @@ under it at the median.
 - **Live vs headless:** 55/55 bit-identical, including across a resume,
   an add-on change and OIDN on.
 - **R0 determinism at 256:** 16/16 identical.
-- **Threads:** threads = 1 and AUTO give identical results.
+- **Threads:** threads = 1 and AUTO give identical results (tested on one
+  view: test_000078 view 0, 256 samples).
 - **Spot-cone edge:** MuJoCo's spot cone is visible in the stored images
   (+4.2 to +4.7 grey) and the rig reproduces it (+3.8 to +4.8 grey).
 - **Settings:** identical across all run segments, except
@@ -245,7 +252,8 @@ under it at the median.
   8 transparent. Caustics (reflective and refractive) on.
 - **Lights:** light tree on, light sampling threshold 0.01. Film exposure
   1.0.
-- **Threads:** AUTO, shown bit-identical to threads = 1 in the sweep.
+- **Threads:** AUTO, shown bit-identical to threads = 1 on one view in the
+  sweep (test_000078 view 0, 256 samples).
 
 **Factory defaults overridden explicitly:**
 - compositing, sequencer and motion blur off;
@@ -261,17 +269,34 @@ film not transparent.
 
 **Lighting matched to `generate_mujoco.py` `flat`:**
 - **Overhead light.** MuJoCo has a spot at (0, 0, 3) pointing down,
-  diffuse 0.8. R1 uses a point light with constant falloff, strength
-  4π²·0.8, plus a cos¹⁰ mask inside 45°.
+  diffuse 0.8. R1 uses a point light, strength 4π²·0.8:
+  - no distance falloff (Light Falloff "Constant");
+  - a cos¹⁰ mask with cutoff cos(angle) > cos 45°;
+  - hard shadows (shadow on, `shadow_soft_size` 0).
 - **Headlight.** MuJoCo has a headlight with diffuse 0.6. R1 uses a
-  camera-parented Sun, strength π·0.6, angle 0, no shadow.
-- **Ambient.** MuJoCo has ambient 0.4. R1 uses world colour 0.4.
+  **camera-aligned Sun**: its rotation is copied from the camera before
+  each render. Strength π·0.6, angle 0, no shadow. A Sun only has a
+  direction, so this matches a camera-parented light.
+- **Ambient.** MuJoCo has ambient 0.4. R1 uses world colour 0.4 **for
+  lighting rays only**.
+- **Background.** Camera rays see **black**, through a Light Path "Is
+  Camera Ray" mix, matching MuJoCo's black background.
 
 **Geometry:**
 - camera vertical FOV 45° (sensor fit VERTICAL; MuJoCo's default fovy);
 - the 16 `above` cameras copied from each stored scene;
 - box a 0.3 m cube at z = 0.151;
-- ground a plane with rgba 0.8 grey.
+- ground a 10 × 10 m plane at z = 0: Base Color rgba 0.8 as given,
+  roughness 0.5, metallic 0;
+- box and floor built from explicit vertices, not operators, so live and
+  headless runs build identical meshes.
+
+**Material mapping** (display pipeline):
+- Base Color is the sample's rgba as given, with no sRGB → linear
+  conversion.
+- Roughness and Metallic come from `appearance_params`.
+- **R1:** Transmission Weight 0 and IOR 1.5 for every material.
+- **R2:** transmission and IOR from the sample.
 
 **Declared approximations** (not bugs; part of what A2 measures):
 1. **Shading model.** Phong-style shading versus a path-traced Principled
@@ -279,13 +304,15 @@ film not transparent.
    counterpart. R1 maps metallic directly.
 2. **Overhead light.** The spot is approximated by a point light plus a
    cos¹⁰ mask. The cone edge is reproduced (§2.2).
-3. **Headlight.** MuJoCo's headlight is approximated by a camera-parented
-   Sun.
+3. **Headlight.** MuJoCo's headlight is approximated by a camera-aligned
+   Sun, its rotation copied from the camera before each render.
 4. **Ambient.** MuJoCo's ambient term is approximated by world
    illumination, which in a path tracer also bounces.
 5. **Anti-aliasing.** MuJoCo multisamples; Cycles uses its pixel filter.
-6. **Shadows and interreflection** are physically based in Cycles and not
-   in MuJoCo.
+6. **Shadows and interreflection.**
+   - Both renderers cast hard shadows from the overhead light. MuJoCo uses
+     shadow mapping; Cycles ray-traces them.
+   - Light bouncing between surfaces happens only in Cycles.
 7. **Display.** The Raw view transform stands in for MuJoCo's gamma-free
    output.
 
@@ -538,17 +565,53 @@ effect.
 
 ## 9. Reproduce
 
-All on the Mac, after the freeze. ⚑ The render and assembly command lines
-are filled in from the committed scripts at freeze.
+All on the Mac, after the freeze, from the repo root with Blender 5.3.1 at
+`/Applications/Blender.app`.
+
+**Commands** (the Mac session, cloud-notes 2026-12-16):
+- They run for each world W in {loud_cam, ctrl_cam} and arm A in {R1, R2},
+  with `R=runs/a2/${W}_${A}`.
+- **Order:** loud R1, ctrl R1, loud R2, ctrl R2.
+- **Time:** about 20 min per world-arm headless, plus the live start;
+  about 1.5 h in all.
 
 ```bash
-# render: R1 and R2, loud and ctrl (live or headless; one render_job())
-blender -b --factory-startup -P scripts/a2_blender_render.py -- ...   # ⚑
+# 0. power: on AC (pmset shows "AC Power"); keep awake
+caffeinate -is &
+# 1. jobs: 8192 per world (512 scenes x 16 stored frames; 256 samples, seed 0, OIDN off)
+.venv/bin/python scripts/a2_assemble_world.py jobs --source data/pm_f31fix_${W} --arm ${A} \
+    --renders $R --out $R/jobs.json
+# 2. live start in the owner's Blender (MCP execute_blender_code). First check the open file
+#    and bpy.data.is_dirty; never an owner file:
+#      a2 = <import scripts/a2_blender_render.py>; a2.start_live("$R/jobs.json", "$R/state.json")
+#    watch the first scene's 16 views, then a2.stop_live(); note state.json "next" = N
+# 3. headless stretch from N (same script, sha256 18132cd2...)
+.venv/bin/python -c "import json; j=json.load(open('$R/jobs.json')); \
+    json.dump(j[N:], open('$R/jobs_headless.json','w'))"
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/a2_blender_render.py -- \
+    --jobs $R/jobs_headless.json --log $R/headless_log.jsonl
+# 4. G-repro (safeguard B): every 64th job + all 16 views of test_000078, re-rendered headless
+.venv/bin/python scripts/a2_sweep.py gate-jobs --root $R
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/a2_blender_render.py -- \
+    --jobs $R/gate_jobs.json --log $R/gate_headless_log.jsonl
+.venv/bin/python scripts/a2_sweep.py gate-check --root $R      # must print "pass": true
+# 5. G-complete: assemble (refuses missing or mis-sized renders; verifies byte identity)
+.venv/bin/python scripts/a2_assemble_world.py assemble --source data/pm_f31fix_${W} \
+    --renders $R --dest data/pm_f31fix_${W}_cy${A}
+```
 
-# assemble the four world directories and check non-image files (§3.4)
-python scripts/a2_assemble_world.py assemble --source data/pm_f31fix_loud_cam \
-    --renders runs/a2/loud_cam_R1 --dest data/pm_f31fix_loud_cam_cyR1   # ×4 worlds
+**Provenance.**
+- The live part is in `$R/state_log.jsonl` and the headless part in
+  `headless_log.jsonl`. Jobs with index ≥ N are headless.
+- **G-repro:** gate jobs below N compare live against headless. Those at or
+  above N are a headless repeat (R0).
+- **The gates in `runs/a2/gates.json`:**
+  - `G-repro` is true only if `gate-check` passes on all four world-arms;
+  - `G-complete` only if all four `assemble` runs succeed;
+  - `G-rig` only if `check_rig` passed on every render and the settings
+    dumps match across segments, except `render.filepath`.
 
+```bash
 # readouts: MuJoCo and Blender in one invocation, both grids, both density scales
 for g in 8 16 32; do
   python scripts/perview_readout.py --block $g --log-density \
