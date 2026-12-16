@@ -59,3 +59,21 @@ def test_readout_sets():
     assert len(sets) == 18
     assert sets["view 3"].shape == (4, 5) and sets["mean"].shape == (4, 5)
     assert sets["concat"].shape == (4, 80)
+
+
+def test_summarize_keeps_per_seed_r2_and_folds_depend_only_on_n():
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(60, 5))
+    E = np.stack([X[:, 0] + 0.3 * rng.normal(size=60), rng.normal(size=60)], 1)
+    grid = (1e-1, 1.0, 10.0)
+    out = pv.summarize(X, E, ("a", "b"), seeds=3, grid=grid)
+    for s in range(3):
+        assert out["r2_per_seed"]["a"][s] == pytest.approx(
+            pv.nested(X, E, grid=grid, seed=s)["r2"][0], abs=1e-12)
+    assert out["r2"]["a"] == pytest.approx(np.mean(out["r2_per_seed"]["a"]), abs=1e-12)
+    assert out["r2_range"]["b"] == [min(out["r2_per_seed"]["b"]), max(out["r2_per_seed"]["b"])]
+    assert len(out["picks"]) == 3 * 5
+    # Paired comparison: a second world with the same rows gets the same folds, so
+    # identical features give identical per-seed R^2 whatever the other world's data.
+    twin = pv.summarize(X.copy(), E.copy(), ("a", "b"), seeds=3, grid=grid)
+    assert twin["r2_per_seed"] == out["r2_per_seed"]

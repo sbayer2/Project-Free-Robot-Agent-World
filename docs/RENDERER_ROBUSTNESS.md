@@ -1,35 +1,67 @@
 # Renderer robustness (A2): do the photos carry the same material under a path tracer?
 
-**Status: DRAFT 1, 2026-12-16. Not frozen.** The cloud session wrote this
-draft for the owner's review, from the design agreed with the Mac session
-in cloud-notes. It is a prereg draft: nothing in §3–§6 is binding until
-the owner says freeze. F-number: assigned by the owner after the freeze,
-as for F36. Until then the working name is **A2**.
+**Status: FROZEN preregistration, 2026-12-16.**
+- **History.** Draft 1 is b4c8d47, merged in #62. Draft 2 closed the freeze
+  items in PR #63.
+- **The freeze.** This commit is the freeze, made on the owner's go: "okay -
+  freeze", 2026-12-16, in the cloud session.
+- **Authorship.** The cloud session wrote the doc from the design agreed with
+  the Mac session in cloud-notes. The Mac session supplied the render
+  apparatus and the §3.2 settings.
+- **F-number.** Assigned by the owner after the freeze, as for F36. Until
+  then the working name is **A2**.
 
-**Freeze procedure (proposed, as for F36).**
-1. The owner accepts §3–§6.
-2. The freeze commit hashes §6: SHA-256 over the bytes from the `## 6.`
-   heading line up to, not including, the `## 7.` heading line.
-   Recompute it with:
+**§6 is hashed.** Its SHA-256, over the bytes from the `## 6.` heading line
+up to, not including, the `## 7.` heading line, is
 
-       awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/RENDERER_ROBUSTNESS.md | shasum -a 256
+    6e570d7daf255d9cdcb5ae931fdd60a2d5bda7f7bc1f98211bfda80960b117d3
 
-3. The cloud session records the commit and hash, with a timestamp, in
-   `origin/claude/cloud-notes`.
+Recompute it with:
+
+    awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/RENDERER_ROBUSTNESS.md | shasum -a 256
+
+§6 is byte-identical to draft 1 (b4c8d47). The cloud session records the
+freeze commit and this hash, with a timestamp, in
+`origin/claude/cloud-notes`.
 
 After the freeze, any change to §3–§6 is a dated, disclosed amendment, and
 none is made after the first full-arm render starts.
 
-**Freeze conditions (⚑ = open in this draft).**
-- ⚑ `claude/a2-pilot` is pushed. It holds the render script
-  `scripts/a2_blender_render.py` (pilot sha256 `18132cd2…`, commit
-  `4bf847a`) and `scripts/a2_sweep.py` (through `12e2072`). The full run
-  uses a render script whose sha is recorded here at the freeze.
-- ⚑ The world-assembly step (§3.4) is committed, with a test that every
-  non-image file of an assembled world is byte-identical to its source
-  world.
-- ⚑ The settings table (§3.2) is filled from the render script's own
-  settings dump, not from this draft.
+**Freeze conditions (all met at the freeze).**
+- ✔ `claude/a2-pilot` is pushed (head at the freeze `d44c533`). It holds
+  the render script `scripts/a2_blender_render.py`, unchanged since
+  `4bf847a` and checked by the cloud on the pushed branch:
+
+      sha256 18132cd24c8d59ab8f860f3fe73f1be599250c2134750be461a88366229c33dc
+
+  It also holds `scripts/a2_sweep.py` (through `7f75b55`) and
+  `scripts/a2_assemble_world.py` (`7ecd533`). The full run uses this render
+  script unless an amendment records another sha before it starts.
+- ✔ The world-assembly step (§3.4) is committed:
+  `scripts/a2_assemble_world.py` (`7ecd533`, standard library only).
+  - It checks every render exists and has the source size before writing.
+  - It builds in `<dest>.partial`, verifies, then renames.
+  - It refuses to overwrite.
+  - `tests/test_a2_assemble_world.py` covers byte identity and each refusal
+    (6 tests, passing on the Mac and in the cloud).
+- ✔ The settings table (§3.2) is filled from the render script's own
+  settings dump (Mac, `runs/a2_pilot/sweep/state_log.jsonl`; both segments
+  identical; script `4bf847a`), not from this draft.
+- ✔ Per-seed R² is in `perview_readout.py`'s JSON (`r2_per_seed`), with a
+  test (§9).
+- ✔ `scripts/a2_verdicts.py` applies the gates and §5 rules to the readout
+  JSONs. `tests/test_a2_verdicts.py` holds the rule tests:
+  - the bar edge, mixed signs and straddling;
+  - G-ctrl and apparatus-gate withholding;
+  - log density required;
+  - an ambiguous world is an error.
+- ✔ The full-arm render commands in §9 (Mac).
+- ✔ The `a2_sweep.py gate-jobs` fix is pushed to `claude/a2-pilot` (`7f75b55`,
+  branch head `d44c533`; checked by the cloud on the pushed branch).
+  - Before it, gate-jobs read a sweep-only `group` field and would have
+    failed on an A2 job list.
+  - It now adds every test_000078 view when jobs carry no group. The sweep's
+    gate list is unchanged (55), and a loud_cam R1 list gives 144.
 - No full-arm render has started. No readout of any Blender image has been
   computed, and no essence label has been read against a Blender image
   (true at this draft; §2 lists what has been rendered and looked at).
@@ -172,12 +204,21 @@ under it at the median.
   look at the cue P3 names (metallic's diffuse-to-specular trade). P2–P4
   were written and committed in b4c8d47 **before** this report, and their
   odds are left unchanged.
+- **Rendered for B′.** 6 R1 images of the same scenes and views at
+  **720 × 720**, with 4096 samples and seed 0, as Atlas inputs.
+  - Declared in cloud-notes `60ce252` and `116d242`; rendered live and
+    finished at 20:35:09Z.
+  - Their sha256s were timestamped before any Atlas call (`1704719`).
+  - No labels were read and no readout was computed. The Mac's look check
+    of the inputs matches the 128 px previews: dark metal tops, bright
+    matte tops.
 
 **Apparatus checks passed in the sweep:**
 - **Live vs headless:** 55/55 bit-identical, including across a resume,
   an add-on change and OIDN on.
 - **R0 determinism at 256:** 16/16 identical.
-- **Threads:** threads = 1 and AUTO give identical results.
+- **Threads:** threads = 1 and AUTO give identical results (tested on one
+  view: test_000078 view 0, 256 samples).
 - **Spot-cone edge:** MuJoCo's spot cone is visible in the stored images
   (+4.2 to +4.7 grey) and the rig reproduces it (+3.8 to +4.8 grey).
 - **Settings:** identical across all run segments, except
@@ -191,8 +232,9 @@ under it at the median.
 - **R1, primary: MuJoCo-equivalent material.**
   - The Principled BSDF takes the sample's base colour, roughness and
     metallic.
-  - **Transmission Weight is forced to 0.** IOR ⚑: the value the R1
-    script uses, which sets the dielectric F0 that P4 reasons about.
+  - **Transmission Weight is forced to 0.** IOR is 1.5 for every material
+    (`R1_IOR`), which sets the dielectric F0 ≈ 0.04 that P4 reasons
+    about.
   - Same information as MuJoCo, different shading model. Only R1 is
     graded.
 - **R2, descriptive: full material.** As R1, but with Transmission Weight
@@ -207,36 +249,65 @@ under it at the median.
 **Both arms render both worlds** (loud and ctrl): 2 × 2 × 512 × 16 =
 32,768 renders, about 80 min.
 
-### 3.2 Render settings (⚑ fill from the settings dump at freeze)
+### 3.2 Render settings (from the script's settings dump)
 
 **Engine and sampling:**
 - Cycles on the **CPU**. Not Metal GPU: F31a found that GPU arithmetic
   can quietly change results.
-- 256 samples, OIDN off, no other denoiser; fixed seed ⚑ (value).
-- Pixel filter type and width ⚑.
+- 256 samples, OIDN off, no other denoiser.
+- **Seed 0** for every render: the script default, and the seed every
+  sweep and gate render used. Animated seed off, sample offset 0, adaptive
+  sampling off.
+- **Pixel filter:** Blackman-Harris, width 1.5 px.
+- **Bounces:** 12 max, 4 diffuse, 4 glossy, 12 transmission, 0 volume,
+  8 transparent. Caustics (reflective and refractive) on.
+- **Lights:** light tree on, light sampling threshold 0.01. Film exposure
+  1.0.
+- **Threads:** AUTO, shown bit-identical to threads = 1 on one view in the
+  sweep (test_000078 view 0, 256 samples).
 
 **Factory defaults overridden explicitly:**
-- compositing off;
-- view transform **Raw** (MuJoCo writes clamp(rgba·light) with no gamma);
+- compositing, sequencer and motion blur off;
+- display device sRGB, view transform **Raw** (MuJoCo writes
+  clamp(rgba·light) with no gamma), look None, exposure 0, gamma 1, no
+  curve;
 - dither 0;
-- clamp indirect off;
-- Filter Glossy 0.
+- clamp direct 0 and clamp indirect 0, both meaning off;
+- Filter Glossy (`blur_glossy`) 0.
 
-**Image:** 128 × 128, 8-bit PNG, film not transparent.
+**Image:** 128 × 128, 8-bit RGB PNG, compression 15, resolution 100 %,
+film not transparent.
 
 **Lighting matched to `generate_mujoco.py` `flat`:**
 - **Overhead light.** MuJoCo has a spot at (0, 0, 3) pointing down,
-  diffuse 0.8. R1 uses a point light with constant falloff, strength
-  4π²·0.8, plus a cos¹⁰ mask inside 45°.
+  diffuse 0.8. R1 uses a point light, strength 4π²·0.8:
+  - no distance falloff (Light Falloff "Constant");
+  - a cos¹⁰ mask with cutoff cos(angle) > cos 45°;
+  - hard shadows (shadow on, `shadow_soft_size` 0).
 - **Headlight.** MuJoCo has a headlight with diffuse 0.6. R1 uses a
-  camera-parented Sun, strength π·0.6, angle 0, no shadow.
-- **Ambient.** MuJoCo has ambient 0.4. R1 uses world colour 0.4.
+  **camera-aligned Sun**: its rotation is copied from the camera before
+  each render. Strength π·0.6, angle 0, no shadow. A Sun only has a
+  direction, so this matches a camera-parented light.
+- **Ambient.** MuJoCo has ambient 0.4. R1 uses world colour 0.4 **for
+  lighting rays only**.
+- **Background.** Camera rays see **black**, through a Light Path "Is
+  Camera Ray" mix, matching MuJoCo's black background.
 
 **Geometry:**
 - camera vertical FOV 45° (sensor fit VERTICAL; MuJoCo's default fovy);
 - the 16 `above` cameras copied from each stored scene;
 - box a 0.3 m cube at z = 0.151;
-- ground a plane with rgba 0.8 grey.
+- ground a 10 × 10 m plane at z = 0: Base Color rgba 0.8 as given,
+  roughness 0.5, metallic 0;
+- box and floor built from explicit vertices, not operators, so live and
+  headless runs build identical meshes.
+
+**Material mapping** (display pipeline):
+- Base Color is the sample's rgba as given, with no sRGB → linear
+  conversion.
+- Roughness and Metallic come from `appearance_params`.
+- **R1:** Transmission Weight 0 and IOR 1.5 for every material.
+- **R2:** transmission and IOR from the sample.
 
 **Declared approximations** (not bugs; part of what A2 measures):
 1. **Shading model.** Phong-style shading versus a path-traced Principled
@@ -244,13 +315,15 @@ under it at the median.
    counterpart. R1 maps metallic directly.
 2. **Overhead light.** The spot is approximated by a point light plus a
    cos¹⁰ mask. The cone edge is reproduced (§2.2).
-3. **Headlight.** MuJoCo's headlight is approximated by a camera-parented
-   Sun.
+3. **Headlight.** MuJoCo's headlight is approximated by a camera-aligned
+   Sun, its rotation copied from the camera before each render.
 4. **Ambient.** MuJoCo's ambient term is approximated by world
    illumination, which in a path tracer also bounces.
 5. **Anti-aliasing.** MuJoCo multisamples; Cycles uses its pixel filter.
-6. **Shadows and interreflection** are physically based in Cycles and not
-   in MuJoCo.
+6. **Shadows and interreflection.**
+   - Both renderers cast hard shadows from the overhead light. MuJoCo uses
+     shadow mapping; Cycles ray-traces them.
+   - Light bouncing between surfaces happens only in Cycles.
 7. **Display.** The Raw view transform stands in for MuJoCo's gamma-free
    output.
 
@@ -289,8 +362,10 @@ readout runs unchanged:
 - `data/pm_f31fix_{loud,ctrl}_cam_cyR2`.
 
 **Every non-image file is byte-identical to its source world** (sha256
-listing compared). Only the 16 view PNGs per scene differ. ⚑ The
-assembly script and its test are committed before the freeze.
+listing compared). Only the 16 view PNGs per scene differ. This is done
+by `scripts/a2_assemble_world.py` (`jobs`, `assemble`, `verify`; on
+`claude/a2-pilot` @ `7ecd533`). Provenance is written beside the world
+(`<dest>.assembly.json`), so the world holds nothing its source lacks.
 
 ## 4. Readouts
 
@@ -501,16 +576,53 @@ effect.
 
 ## 9. Reproduce
 
-All on the Mac, after the freeze. ⚑ The render and assembly command lines
-are filled in from the committed scripts at freeze.
+All on the Mac, after the freeze, from the repo root with Blender 5.3.1 at
+`/Applications/Blender.app`.
+
+**Commands** (the Mac session, cloud-notes 2026-12-16):
+- They run for each world W in {loud_cam, ctrl_cam} and arm A in {R1, R2},
+  with `R=runs/a2/${W}_${A}`.
+- **Order:** loud R1, ctrl R1, loud R2, ctrl R2.
+- **Time:** about 20 min per world-arm headless, plus the live start;
+  about 1.5 h in all.
 
 ```bash
-# render: R1 and R2, loud and ctrl (live or headless; one render_job())
-blender -b --factory-startup -P scripts/a2_blender_render.py -- ...   # ⚑
+# 0. power: on AC (pmset shows "AC Power"); keep awake
+caffeinate -is &
+# 1. jobs: 8192 per world (512 scenes x 16 stored frames; 256 samples, seed 0, OIDN off)
+.venv/bin/python scripts/a2_assemble_world.py jobs --source data/pm_f31fix_${W} --arm ${A} \
+    --renders $R --out $R/jobs.json
+# 2. live start in the owner's Blender (MCP execute_blender_code). First check the open file
+#    and bpy.data.is_dirty; never an owner file:
+#      a2 = <import scripts/a2_blender_render.py>; a2.start_live("$R/jobs.json", "$R/state.json")
+#    watch the first scene's 16 views, then a2.stop_live(); note state.json "next" = N
+# 3. headless stretch from N (same script, sha256 18132cd2...)
+.venv/bin/python -c "import json; j=json.load(open('$R/jobs.json')); \
+    json.dump(j[N:], open('$R/jobs_headless.json','w'))"
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/a2_blender_render.py -- \
+    --jobs $R/jobs_headless.json --log $R/headless_log.jsonl
+# 4. G-repro (safeguard B): every 64th job + all 16 views of test_000078, re-rendered headless
+.venv/bin/python scripts/a2_sweep.py gate-jobs --root $R
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/a2_blender_render.py -- \
+    --jobs $R/gate_jobs.json --log $R/gate_headless_log.jsonl
+.venv/bin/python scripts/a2_sweep.py gate-check --root $R      # must print "pass": true
+# 5. G-complete: assemble (refuses missing or mis-sized renders; verifies byte identity)
+.venv/bin/python scripts/a2_assemble_world.py assemble --source data/pm_f31fix_${W} \
+    --renders $R --dest data/pm_f31fix_${W}_cy${A}
+```
 
-# assemble the four world directories and check non-image files (§3.4)
-python scripts/<assembly>.py ...                                      # ⚑
+**Provenance.**
+- The live part is in `$R/state_log.jsonl` and the headless part in
+  `headless_log.jsonl`. Jobs with index ≥ N are headless.
+- **G-repro:** gate jobs below N compare live against headless. Those at or
+  above N are a headless repeat (R0).
+- **The gates in `runs/a2/gates.json`:**
+  - `G-repro` is true only if `gate-check` passes on all four world-arms;
+  - `G-complete` only if all four `assemble` runs succeed;
+  - `G-rig` only if `check_rig` passed on every render and the settings
+    dumps match across segments, except `render.filepath`.
 
+```bash
 # readouts: MuJoCo and Blender in one invocation, both grids, both density scales
 for g in 8 16 32; do
   python scripts/perview_readout.py --block $g --log-density \
@@ -522,14 +634,18 @@ for g in 8 16 32; do
     --out runs/a2/perview_b${g}_lin.json
 done
 
-# verdicts: per-seed differences on identical folds, gates, §5 rules  ⚑ script
+# verdicts: per-seed differences on identical folds, gates, §5 rules
+# gates.json records the Mac-side gates: {"G-repro": true, "G-complete": true, "G-rig": true}
+python scripts/a2_verdicts.py --readouts runs/a2/perview_b8_log.json runs/a2/perview_b16_log.json \
+    --gates runs/a2/gates.json --out runs/a2/verdicts.json
 ```
 
-**Per-seed differences need the per-seed R²**, which `perview_readout.py`
-currently reports only as a mean and range.
-
-⚑ Before the freeze, add one of the following, with a test:
-- a `--per-seed` field in the JSON;
-- a small `a2_verdicts.py` that recomputes `nested()` per seed.
-
-The readout itself does not change.
+**Per-seed R².** Each readout set in `perview_readout.py`'s JSON carries
+`r2_per_seed`: one R² per outer-fold seed, per axis. The folds depend only on
+the row count and the seed, so two worlds with the same 512 scenes get
+identical folds, and d(r, s) in §5 is a difference of two `r2_per_seed`
+entries.
+- The readout itself is unchanged: the mean, range and picks are computed as
+  before.
+- `tests/test_perview_readout.py` checks that each entry equals `nested()` at
+  that seed, and that the mean and range follow from them.
