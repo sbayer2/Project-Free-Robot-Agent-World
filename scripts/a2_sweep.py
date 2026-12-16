@@ -328,11 +328,19 @@ def cmd_cone(a) -> None:
     th = np.linspace(0, 2 * np.pi, 720, endpoint=False)
     ring = lambda r: np.stack([r * np.cos(th), r * np.sin(th), np.zeros_like(th)], 1)  # noqa: E731
     out = {}
+    def front(pts, pos, look_at):
+        p, fwd, _, _ = _camera_axes(pos, look_at)
+        return (pts - p) @ fwd > 0.05  # the cameras sit inside the r = 3 m circle
     for f in frames:
         v = f["index"]
-        pin = project(ring(2.85), f["position"], f["look_at"])
-        pout = project(ring(3.15), f["position"], f["look_at"])
-        ok = np.all((pin >= 0) & (pin < RES) & (pout >= 0) & (pout < RES), axis=1)
+        rin, rout = ring(2.85), ring(3.15)
+        vis = front(rin, f["position"], f["look_at"]) & front(rout, f["position"], f["look_at"])
+        pin = np.full((len(th), 2), -1.0)
+        pout = np.full((len(th), 2), -1.0)
+        if vis.any():
+            pin[vis] = project(rin[vis], f["position"], f["look_at"])
+            pout[vis] = project(rout[vis], f["position"], f["look_at"])
+        ok = vis & np.all((pin >= 0) & (pin < RES) & (pout >= 0) & (pout < RES), axis=1)
         row = {"in_frame_angles": int(ok.sum())}
         for name, path in (("mujoco", os.path.join(data, GATE_SCENE, "renders", f["file"])),
                            ("blender", out_path(root, "gate_n256_d0_s0", GATE_SCENE, v))):
