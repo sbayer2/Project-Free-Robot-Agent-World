@@ -359,14 +359,42 @@ def cmd_cone(a) -> None:
 WORST_SCENE = "test_000078"  # metallic 0.986: the glossiest box in the pilot
 
 
+def cmd_select_smooth(a) -> None:
+    """Cloud f48083f: the smooth-metal row, chosen by parameters before rendering:
+    the scene with the highest metallic among roughness <= 0.2 and
+    transmission < 0.2, over the whole world's manifest."""
+    data = os.path.abspath(a.data)
+    with open(os.path.join(data, "manifest.json")) as fh:
+        sids = [s["scene_id"] for s in json.load(fh)["scenes"]]
+    ok = []
+    for sid in sids:
+        with open(os.path.join(data, sid, "sample.json")) as fh:
+            p = json.load(fh)["material_truth"]["appearance_params"]
+        if p["roughness"] <= 0.2 and p["transmission"] < 0.2:
+            ok.append((p["metallic"], sid, p))
+    if not ok:
+        print("no scene meets roughness <= 0.2 and transmission < 0.2")
+        return
+    ok.sort(reverse=True)
+    m, sid, p = ok[0]
+    print(json.dumps({"filter": "roughness <= 0.2 and transmission < 0.2; max metallic",
+                      "n_eligible": len(ok), "chosen": sid,
+                      "params": {k: p[k] for k in ("metallic", "roughness", "transmission",
+                                                    "base_color")},
+                      "runners_up": [(s, round(x, 3)) for x, s, _ in ok[1:4]]}, indent=1))
+
+
 def cmd_worst_jobs(a) -> None:
-    """Cloud 96e75c6 check 2: the worst-case glossy box, seeds 0-3 at 256, 16 views."""
+    """Cloud 96e75c6 / f48083f: a worst-case box (default test_000078), seeds 0-3
+    at 256, 16 views."""
     data, root = os.path.abspath(a.data), os.path.abspath(a.root)
-    jobs = [job(data, root, WORST_SCENE, v, 256, s, 0, lab=f"worst_n256_d0_s{s}")
+    sid = a.scene or WORST_SCENE
+    jobs = [job(data, root, sid, v, 256, s, 0, lab=f"worst_n256_d0_s{s}")
             for s in SEEDS for v in VIEWS]
-    with open(os.path.join(root, "jobs_worst.json"), "w") as fh:
+    name = "jobs_worst.json" if sid == WORST_SCENE else f"jobs_worst_{sid}.json"
+    with open(os.path.join(root, name), "w") as fh:
         json.dump(jobs, fh, indent=1)
-    print(f"{len(jobs)} worst-case jobs ({WORST_SCENE})")
+    print(f"{len(jobs)} worst-case jobs ({sid}) -> {name}")
 
 
 def cmd_permat(a) -> None:
@@ -379,7 +407,9 @@ def cmd_permat(a) -> None:
     mk = np.load(os.path.join(root, "box_mask.npz"))
     rows: dict = {}
     mats = [(sid, lambda s: label(256, 0, s)) for sid in L["noise"]]
-    mats.append((WORST_SCENE, lambda s: f"worst_n256_d0_s{s}"))
+    wdir = os.path.join(root, "worst_n256_d0_s0")
+    for sid in sorted(os.listdir(wdir)) if os.path.isdir(wdir) else []:
+        mats.append((sid, lambda s: f"worst_n256_d0_s{s}"))
     for g in GRIDS:
         box = mk[str(g)]
         sig_var = feats(root, label(4096, 0, 0), L["signal"], g).var(axis=0, ddof=1)
@@ -403,13 +433,15 @@ def cmd_permat(a) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["jobs", "mask", "analyze", "gate-jobs", "gate-check", "cone",
-                                    "worst-jobs", "permat"])
+                                    "worst-jobs", "permat", "select-smooth"])
+    ap.add_argument("--scene", help="worst-jobs: the scene (default test_000078)")
     ap.add_argument("--data", default="data/pm_f31fix_loud_cam")
     ap.add_argument("--root", default="runs/a2_pilot/sweep")
     a = ap.parse_args()
     {"jobs": cmd_jobs, "mask": cmd_mask, "analyze": cmd_analyze,
      "gate-jobs": cmd_gate_jobs, "gate-check": cmd_gate_check, "cone": cmd_cone,
-     "worst-jobs": cmd_worst_jobs, "permat": cmd_permat}[a.cmd](a)
+     "worst-jobs": cmd_worst_jobs, "permat": cmd_permat,
+     "select-smooth": cmd_select_smooth}[a.cmd](a)
 
 
 if __name__ == "__main__":
