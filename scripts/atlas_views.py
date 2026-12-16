@@ -5,9 +5,10 @@ Run inside Blender (through the MCP's execute_blender_code), after
 generate_gaussian_world has imported a world. The add-on reports the world's
 input viewpoint (position and view direction); this module:
 
-- finds the box: the median of the first 20 splats within 0.15 m of the
-  input camera's view ray (0.2-8 m out), plus 0.15 m (half the box) to reach
-  its centre;
+- finds the box: the first dense cluster (>= 30 splats in 0.4 m) among the
+  splats within 0.15 m of the input camera's view ray (0.2-8 m out); its front
+  face times 2.6 / 2.4 (our rig's centre-to-front distance ratio) gives the
+  centre, in Atlas's own scale;
 - finds "up": Atlas's floor is not Blender's z = 0 plane in practice, so up is
   the smallest-variance axis of the splats 0.2-8 m along the view direction
   (the floor dominates them), signed so the camera is above it;
@@ -56,17 +57,30 @@ def locate(world: str, cam_pos, cam_dir) -> dict:
     t = rel @ d
     near = (t > 0.2) & (t < 8.0)
     perp = np.linalg.norm(rel - np.outer(t, d), axis=1)
-    hits = np.sort(t[near & (perp < 0.15)])[:20]
-    if len(hits) == 0:
+    ray = np.sort(t[near & (perp < 0.15)])
+    if len(ray) == 0:
         raise RuntimeError("no splats on the view ray")
-    B = C + (float(np.median(hits)) + 0.15) * d
+    # The box is the first DENSE cluster on the ray: the first 0.4 m window holding
+    # >= 30 splats. (Stray haze splats near the camera fooled a first-hits rule: 6
+    # within 0.8 m in S2, 25 within 1 m in M2.) Its front face is the first 0.2 m bin
+    # of that window with >= 5 splats; in our rig the camera is 2.6 m from the box
+    # centre and about 2.4 m from the front face, so centre = front x 2.6 / 2.4,
+    # which also follows Atlas's per-world scale.
+    edges = np.arange(0.2, 8.01, 0.2)
+    h, _ = np.histogram(ray, bins=edges)
+    win = h[:-1] + h[1:]
+    k = int(np.argmax(win >= 30)) if (win >= 30).any() else int(np.argmax(win))
+    front_bin = k if h[k] >= 5 else k + 1
+    t_front = float(edges[front_bin])
+    hits = ray[(ray >= t_front) & (ray < t_front + 0.4)]
+    B = C + t_front * (2.6 / 2.4) * d
     Q = P[near] - P[near].mean(0)
     _, vecs = np.linalg.eigh(np.cov(Q.T))
     up = vecs[:, 0]
     if (C - P[near].mean(0)) @ up < 0:
         up = -up
     return {"box_centre": B.tolist(), "up": up.tolist(), "hits_used": int(len(hits)),
-            "first_hit_m": float(hits[0]), "n_splats": int(len(P))}
+            "box_front_m": t_front, "first_hit_m": float(ray[0]), "n_splats": int(len(P))}
 
 
 def look_matrix(pos, target, up) -> Matrix:
