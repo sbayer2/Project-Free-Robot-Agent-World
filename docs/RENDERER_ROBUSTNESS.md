@@ -23,18 +23,26 @@ After the freeze, any change to §3–§6 is a dated, disclosed amendment, and
 none is made after the first full-arm render starts.
 
 **Freeze conditions (⚑ = open in this draft).**
-- ⚑ `claude/a2-pilot` is pushed. It holds the render script
-  `scripts/a2_blender_render.py` (pilot sha256 `18132cd2…`, commit
-  `4bf847a`) and `scripts/a2_sweep.py` (through `12e2072`). The full run
-  uses a render script whose sha is recorded here at the freeze.
-- ⚑ The world-assembly step (§3.4) is committed, with a test that every
-  non-image file of an assembled world is byte-identical to its source
-  world.
+- ✔ `claude/a2-pilot` is pushed (head `7ecd533`). It holds the render
+  script `scripts/a2_blender_render.py`: sha256 `18132cd2…`, unchanged
+  since `4bf847a`, checked by the cloud on the pushed branch. It also holds
+  `scripts/a2_sweep.py` (through `12e2072`). The full run uses this render
+  script unless an amendment records another sha before it starts.
+- ✔ The world-assembly step (§3.4) is committed:
+  `scripts/a2_assemble_world.py` (`7ecd533`, standard library only).
+  - It checks every render exists and has the source size before writing.
+  - It builds in `<dest>.partial`, verifies, then renames.
+  - It refuses to overwrite.
+  - `tests/test_a2_assemble_world.py` covers byte identity and each refusal
+    (6 tests, passing on the Mac and in the cloud).
 - ✔ The settings table (§3.2) is filled from the render script's own
   settings dump (Mac, `runs/a2_pilot/sweep/state_log.jsonl`; both segments
   identical; script `4bf847a`), not from this draft.
 - ✔ Per-seed R² is in `perview_readout.py`'s JSON (`r2_per_seed`), with a
   test (§9).
+- ⚑ `scripts/a2_verdicts.py` applies the gates and §5 rules to the readout
+  JSONs, with rule tests (cloud).
+- ⚑ The full-arm render command line in §9 (Mac).
 - No full-arm render has started. No readout of any Blender image has been
   computed, and no essence label has been read against a Blender image
   (true at this draft; §2 lists what has been rendered and looked at).
@@ -312,8 +320,10 @@ readout runs unchanged:
 - `data/pm_f31fix_{loud,ctrl}_cam_cyR2`.
 
 **Every non-image file is byte-identical to its source world** (sha256
-listing compared). Only the 16 view PNGs per scene differ. ⚑ The
-assembly script and its test are committed before the freeze.
+listing compared). Only the 16 view PNGs per scene differ. This is done
+by `scripts/a2_assemble_world.py` (`jobs`, `assemble`, `verify`; on
+`claude/a2-pilot` @ `7ecd533`). Provenance is written beside the world
+(`<dest>.assembly.json`), so the world holds nothing its source lacks.
 
 ## 4. Readouts
 
@@ -532,7 +542,8 @@ are filled in from the committed scripts at freeze.
 blender -b --factory-startup -P scripts/a2_blender_render.py -- ...   # ⚑
 
 # assemble the four world directories and check non-image files (§3.4)
-python scripts/<assembly>.py ...                                      # ⚑
+python scripts/a2_assemble_world.py assemble --source data/pm_f31fix_loud_cam \
+    --renders runs/a2/loud_cam_R1 --dest data/pm_f31fix_loud_cam_cyR1   # ×4 worlds
 
 # readouts: MuJoCo and Blender in one invocation, both grids, both density scales
 for g in 8 16 32; do
