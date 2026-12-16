@@ -317,14 +317,45 @@ def cmd_gate_check(a) -> None:
     print(json.dumps(res, indent=1))
 
 
+def cmd_cone(a) -> None:
+    """Is the edge of MuJoCo's spot cone (cutoff 45 deg from z = 3: the floor
+    circle r = 3 m) in frame, and how big is the step across it? Grey levels
+    just inside (r = 2.85) minus just outside (r = 3.15), along each in-frame
+    angle, in the stored MuJoCo images and in the Blender gate renders."""
+    data, root = os.path.abspath(a.data), os.path.abspath(a.root)
+    with open(os.path.join(data, GATE_SCENE, "sample.json")) as fh:
+        frames = json.load(fh)["appearance"]["frames"]
+    th = np.linspace(0, 2 * np.pi, 720, endpoint=False)
+    ring = lambda r: np.stack([r * np.cos(th), r * np.sin(th), np.zeros_like(th)], 1)  # noqa: E731
+    out = {}
+    for f in frames:
+        v = f["index"]
+        pin = project(ring(2.85), f["position"], f["look_at"])
+        pout = project(ring(3.15), f["position"], f["look_at"])
+        ok = np.all((pin >= 0) & (pin < RES) & (pout >= 0) & (pout < RES), axis=1)
+        row = {"in_frame_angles": int(ok.sum())}
+        for name, path in (("mujoco", os.path.join(data, GATE_SCENE, "renders", f["file"])),
+                           ("blender", out_path(root, "gate_n256_d0_s0", GATE_SCENE, v))):
+            img = np.asarray(Image.open(path).convert("L")).astype(float)
+            if ok.any():
+                vi = img[pin[ok, 1].astype(int), pin[ok, 0].astype(int)]
+                vo = img[pout[ok, 1].astype(int), pout[ok, 0].astype(int)]
+                row[name] = {"inside": float(vi.mean()), "outside": float(vo.mean()),
+                             "step": float((vi - vo).mean())}
+        out[v] = row
+    with open(os.path.join(root, "cone_report.json"), "w") as fh:
+        json.dump(out, fh, indent=1)
+    print(json.dumps(out, indent=1))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["jobs", "mask", "analyze", "gate-jobs", "gate-check"])
+    ap.add_argument("cmd", choices=["jobs", "mask", "analyze", "gate-jobs", "gate-check", "cone"])
     ap.add_argument("--data", default="data/pm_f31fix_loud_cam")
     ap.add_argument("--root", default="runs/a2_pilot/sweep")
     a = ap.parse_args()
     {"jobs": cmd_jobs, "mask": cmd_mask, "analyze": cmd_analyze,
-     "gate-jobs": cmd_gate_jobs, "gate-check": cmd_gate_check}[a.cmd](a)
+     "gate-jobs": cmd_gate_jobs, "gate-check": cmd_gate_check, "cone": cmd_cone}[a.cmd](a)
 
 
 if __name__ == "__main__":
