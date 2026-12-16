@@ -40,8 +40,12 @@ none is made after the first full-arm render starts.
   identical; script `4bf847a`), not from this draft.
 - ✔ Per-seed R² is in `perview_readout.py`'s JSON (`r2_per_seed`), with a
   test (§9).
-- ⚑ `scripts/a2_verdicts.py` applies the gates and §5 rules to the readout
-  JSONs, with rule tests (cloud).
+- ✔ `scripts/a2_verdicts.py` applies the gates and §5 rules to the readout
+  JSONs. `tests/test_a2_verdicts.py` holds the rule tests:
+  - the bar edge, mixed signs and straddling;
+  - G-ctrl and apparatus-gate withholding;
+  - log density required;
+  - an ambiguous world is an error.
 - ⚑ The full-arm render command line in §9 (Mac).
 - No full-arm render has started. No readout of any Blender image has been
   computed, and no essence label has been read against a Blender image
@@ -556,7 +560,10 @@ for g in 8 16 32; do
     --out runs/a2/perview_b${g}_lin.json
 done
 
-# verdicts: per-seed differences on identical folds, gates, §5 rules  ⚑ script
+# verdicts: per-seed differences on identical folds, gates, §5 rules
+# gates.json records the Mac-side gates: {"G-repro": true, "G-complete": true, "G-rig": true}
+python scripts/a2_verdicts.py --readouts runs/a2/perview_b8_log.json runs/a2/perview_b16_log.json \
+    --gates runs/a2/gates.json --out runs/a2/verdicts.json
 ```
 
 **Per-seed R².** Each readout set in `perview_readout.py`'s JSON carries
