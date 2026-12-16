@@ -131,13 +131,62 @@ def cmd_blender_jobs(a) -> None:
     print(f"{len(jobs)} Blender input jobs at {BLENDER_RES} px, {BLENDER_SAMPLES} samples")
 
 
+def spz_header(raw: bytes) -> dict:
+    """Parse an SPZ header from the first bytes of a (gzipped) .spz file.
+    SPZ: gzip stream; inside, a 16-byte little-endian header: magic 'NGSP'
+    (0x5053474e), version u32, numPoints u32, shDegree u8, fractionalBits u8,
+    flags u8, reserved u8."""
+    import struct
+    import zlib
+    body = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(raw)
+    magic, version, n, sh, frac, flags, _res = struct.unpack("<IIIBBBB", body[:16])
+    return {"magic_ok": magic == 0x5053474E, "version": version, "num_points": n,
+            "sh_degree": sh, "fractional_bits": frac, "flags": flags}
+
+
+def cmd_spz_header(a) -> None:
+    """Cloud 88d3c34: does Atlas's raw splat asset carry higher-order spherical
+    harmonics that the Blender import drops? Fetch only the first 64 KB of each
+    world's .spz through the job JSON's signed URL (never printed or saved),
+    and record the header. Owner's go: "download and push"."""
+    import glob
+    import urllib.request
+    out = os.path.abspath(a.out)
+    rows = {}
+    for path in sorted(glob.glob(os.path.join(out, "jobs", "*.json"))):
+        with open(path) as fh:
+            job = json.load(fh)
+        tag = os.path.basename(path).split("_")[0]
+        url = (job.get("splat") or {}).get("url")
+        if not url:
+            rows[tag] = {"error": "no splat url"}
+            continue
+        req = urllib.request.Request(url, headers={"Range": "bytes=0-65535"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                raw = resp.read(65536)
+                status = resp.status
+        except Exception as e:  # report the failure without the URL
+            rows[tag] = {"error": type(e).__name__ + ": " + str(getattr(e, "code", ""))}
+            continue
+        h = spz_header(raw)
+        h.update({"job": job["id"], "http_status": status, "bytes_read": len(raw),
+                  "asset_count_in_job": (job.get("splat") or {}).get("count")})
+        rows[tag] = h
+    with open(os.path.join(out, "spz_headers.json"), "w") as fh:
+        json.dump(rows, fh, indent=1)
+    for tag, h in rows.items():
+        print(tag, h)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["declare", "blender-jobs"])
+    ap.add_argument("cmd", choices=["declare", "blender-jobs", "spz-header"])
     ap.add_argument("--data", default="data/pm_f31fix_loud_cam")
     ap.add_argument("--out", default="runs/atlas_pilot")
     a = ap.parse_args()
-    {"declare": cmd_declare, "blender-jobs": cmd_blender_jobs}[a.cmd](a)
+    {"declare": cmd_declare, "blender-jobs": cmd_blender_jobs,
+     "spz-header": cmd_spz_header}[a.cmd](a)
 
 
 if __name__ == "__main__":
