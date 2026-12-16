@@ -236,7 +236,9 @@ def cmd_analyze(a) -> None:
         sig_var = S.var(axis=0, ddof=1)
         sig_mean = S.mean(axis=0)
         floor = (cov == 0) & (sig_mean > 10.0)
-        report["grids"][g] = {"box_features": int(box.sum()), "floor_features": int(floor.sum())}
+        report["grids"][g] = {"box_features": int(box.sum()), "floor_features": int(floor.sum()),
+                              "box_blocks_per_view": box.reshape(16, g * g, 3)[:, :, 0]
+                              .sum(1).astype(int).tolist()}
         sd = np.sqrt(sig_var)
         top25 = sig_var >= np.quantile(sig_var, 0.75)
         for d in (0, 1):
