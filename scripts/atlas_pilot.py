@@ -98,13 +98,46 @@ def cmd_declare(a) -> None:
     print("eligible:", decl["n_eligible"])
 
 
+BLENDER_RES = 720
+BLENDER_SAMPLES = 4096
+
+
+def cmd_blender_jobs(a) -> None:
+    """Owner's choice: "use Blender renders for the Atlas test". The MuJoCo inputs
+    show no shiny/matte difference (no visible gloss; bright tops on every box), so
+    the inputs become Blender R1 renders of the same six scenes and views (display
+    pipeline, seed 0, OIDN off) at 4096 samples, rendered at 720 x 720 so Atlas,
+    which resamples to a 720p-class grid, gets a sharp box. Same camera and
+    framing as the 128 px renders (square image, vertical FOV 45 degrees). Jobs
+    for scripts/a2_blender_render.py, run with res = 720."""
+    data, out = os.path.abspath(a.data), os.path.abspath(a.out)
+    with open(os.path.join(out, "inputs.json")) as fh:
+        decl = json.load(fh)
+    jobs = []
+    for c in decl["chosen"]:
+        jobs.append({"data": data, "scene": c["scene"], "arm": "R1", "view": c["view"],
+                     "samples": BLENDER_SAMPLES, "seed": 0, "denoise": False,
+                     "out": os.path.join(out, "inputs_blender", f"{c['group']}_{c['scene']}",
+                                         "renders", f"view_{c['view']:03d}.png"),
+                     "group": c["group"]})
+    with open(os.path.join(out, "jobs_inputs_blender.json"), "w") as fh:
+        json.dump(jobs, fh, indent=1)
+    decl["source"] = {"renderer": "Blender R1 (scripts/a2_blender_render.py)", "pipeline": "display",
+                      "res": BLENDER_RES, "samples": BLENDER_SAMPLES, "seed": 0, "denoise": False,
+                      "reason": "MuJoCo inputs show no shiny/matte difference",
+                      "inputs": [j["out"] for j in jobs]}
+    with open(os.path.join(out, "inputs.json"), "w") as fh:
+        json.dump(decl, fh, indent=1)
+    print(f"{len(jobs)} Blender input jobs at {BLENDER_RES} px, {BLENDER_SAMPLES} samples")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["declare"])
+    ap.add_argument("cmd", choices=["declare", "blender-jobs"])
     ap.add_argument("--data", default="data/pm_f31fix_loud_cam")
     ap.add_argument("--out", default="runs/atlas_pilot")
     a = ap.parse_args()
-    {"declare": cmd_declare}[a.cmd](a)
+    {"declare": cmd_declare, "blender-jobs": cmd_blender_jobs}[a.cmd](a)
 
 
 if __name__ == "__main__":
