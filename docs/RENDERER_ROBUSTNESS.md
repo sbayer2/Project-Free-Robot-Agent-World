@@ -1,32 +1,41 @@
 # Renderer robustness (A2): do the photos carry the same material under a path tracer?
 
-**Status: DRAFT 2, 2026-12-16. Not frozen.** Draft 1 (b4c8d47, merged in
-#62) left four freeze items open. Draft 2 closes two of them: the §3.2
-settings, from the Mac's settings dump, and per-seed R² (§9). The cloud session wrote this
-draft for the owner's review, from the design agreed with the Mac session
-in cloud-notes. It is a prereg draft: nothing in §3–§6 is binding until
-the owner says freeze. F-number: assigned by the owner after the freeze,
-as for F36. Until then the working name is **A2**.
+**Status: FROZEN preregistration, 2026-12-16.**
+- **History.** Draft 1 is b4c8d47, merged in #62. Draft 2 closed the freeze
+  items in PR #63.
+- **The freeze.** This commit is the freeze, made on the owner's go: "okay -
+  freeze", 2026-12-16, in the cloud session.
+- **Authorship.** The cloud session wrote the doc from the design agreed with
+  the Mac session in cloud-notes. The Mac session supplied the render
+  apparatus and the §3.2 settings.
+- **F-number.** Assigned by the owner after the freeze, as for F36. Until
+  then the working name is **A2**.
 
-**Freeze procedure (proposed, as for F36).**
-1. The owner accepts §3–§6.
-2. The freeze commit hashes §6: SHA-256 over the bytes from the `## 6.`
-   heading line up to, not including, the `## 7.` heading line.
-   Recompute it with:
+**§6 is hashed.** Its SHA-256, over the bytes from the `## 6.` heading line
+up to, not including, the `## 7.` heading line, is
 
-       awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/RENDERER_ROBUSTNESS.md | shasum -a 256
+    6e570d7daf255d9cdcb5ae931fdd60a2d5bda7f7bc1f98211bfda80960b117d3
 
-3. The cloud session records the commit and hash, with a timestamp, in
-   `origin/claude/cloud-notes`.
+Recompute it with:
+
+    awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/RENDERER_ROBUSTNESS.md | shasum -a 256
+
+§6 is byte-identical to draft 1 (b4c8d47). The cloud session records the
+freeze commit and this hash, with a timestamp, in
+`origin/claude/cloud-notes`.
 
 After the freeze, any change to §3–§6 is a dated, disclosed amendment, and
 none is made after the first full-arm render starts.
 
-**Freeze conditions (all closed in draft 2; only the owner's freeze remains).**
-- ✔ `claude/a2-pilot` is pushed (head `7ecd533`). It holds the render
-  script `scripts/a2_blender_render.py`: sha256 `18132cd2…`, unchanged
-  since `4bf847a`, checked by the cloud on the pushed branch. It also holds
-  `scripts/a2_sweep.py` (through `12e2072`). The full run uses this render
+**Freeze conditions (all met at the freeze).**
+- ✔ `claude/a2-pilot` is pushed (head at the freeze `d44c533`). It holds
+  the render script `scripts/a2_blender_render.py`, unchanged since
+  `4bf847a` and checked by the cloud on the pushed branch:
+
+      sha256 18132cd24c8d59ab8f860f3fe73f1be599250c2134750be461a88366229c33dc
+
+  It also holds `scripts/a2_sweep.py` (through `7f75b55`) and
+  `scripts/a2_assemble_world.py` (`7ecd533`). The full run uses this render
   script unless an amendment records another sha before it starts.
 - ✔ The world-assembly step (§3.4) is committed:
   `scripts/a2_assemble_world.py` (`7ecd533`, standard library only).
