@@ -1,6 +1,8 @@
 # Renderer robustness (A2): do the photos carry the same material under a path tracer?
 
-**Status: DRAFT 1, 2026-12-16. Not frozen.** The cloud session wrote this
+**Status: DRAFT 2, 2026-12-16. Not frozen.** Draft 1 (b4c8d47, merged in
+#62) left four freeze items open. Draft 2 closes two of them: the §3.2
+settings, from the Mac's settings dump, and per-seed R² (§9). The cloud session wrote this
 draft for the owner's review, from the design agreed with the Mac session
 in cloud-notes. It is a prereg draft: nothing in §3–§6 is binding until
 the owner says freeze. F-number: assigned by the owner after the freeze,
@@ -28,8 +30,11 @@ none is made after the first full-arm render starts.
 - ⚑ The world-assembly step (§3.4) is committed, with a test that every
   non-image file of an assembled world is byte-identical to its source
   world.
-- ⚑ The settings table (§3.2) is filled from the render script's own
-  settings dump, not from this draft.
+- ✔ The settings table (§3.2) is filled from the render script's own
+  settings dump (Mac, `runs/a2_pilot/sweep/state_log.jsonl`; both segments
+  identical; script `4bf847a`), not from this draft.
+- ✔ Per-seed R² is in `perview_readout.py`'s JSON (`r2_per_seed`), with a
+  test (§9).
 - No full-arm render has started. No readout of any Blender image has been
   computed, and no essence label has been read against a Blender image
   (true at this draft; §2 lists what has been rendered and looked at).
@@ -172,6 +177,12 @@ under it at the median.
   look at the cue P3 names (metallic's diffuse-to-specular trade). P2–P4
   were written and committed in b4c8d47 **before** this report, and their
   odds are left unchanged.
+- **Declared, not yet rendered.** B′ will render 6 R1 images of the same
+  scenes and views at **720 × 720**, with 4096 samples and seed 0, as Atlas
+  inputs (cloud-notes `60ce252`, `116d242`).
+  - No labels are read and no readout is computed.
+  - Their sha256s are recorded in a note before any Atlas call.
+  - They are disclosed again at the freeze.
 
 **Apparatus checks passed in the sweep:**
 - **Live vs headless:** 55/55 bit-identical, including across a resume,
@@ -191,8 +202,9 @@ under it at the median.
 - **R1, primary: MuJoCo-equivalent material.**
   - The Principled BSDF takes the sample's base colour, roughness and
     metallic.
-  - **Transmission Weight is forced to 0.** IOR ⚑: the value the R1
-    script uses, which sets the dielectric F0 that P4 reasons about.
+  - **Transmission Weight is forced to 0.** IOR is 1.5 for every material
+    (`R1_IOR`), which sets the dielectric F0 ≈ 0.04 that P4 reasons
+    about.
   - Same information as MuJoCo, different shading model. Only R1 is
     graded.
 - **R2, descriptive: full material.** As R1, but with Transmission Weight
@@ -207,22 +219,33 @@ under it at the median.
 **Both arms render both worlds** (loud and ctrl): 2 × 2 × 512 × 16 =
 32,768 renders, about 80 min.
 
-### 3.2 Render settings (⚑ fill from the settings dump at freeze)
+### 3.2 Render settings (from the script's settings dump)
 
 **Engine and sampling:**
 - Cycles on the **CPU**. Not Metal GPU: F31a found that GPU arithmetic
   can quietly change results.
-- 256 samples, OIDN off, no other denoiser; fixed seed ⚑ (value).
-- Pixel filter type and width ⚑.
+- 256 samples, OIDN off, no other denoiser.
+- **Seed 0** for every render: the script default, and the seed every
+  sweep and gate render used. Animated seed off, sample offset 0, adaptive
+  sampling off.
+- **Pixel filter:** Blackman-Harris, width 1.5 px.
+- **Bounces:** 12 max, 4 diffuse, 4 glossy, 12 transmission, 0 volume,
+  8 transparent. Caustics (reflective and refractive) on.
+- **Lights:** light tree on, light sampling threshold 0.01. Film exposure
+  1.0.
+- **Threads:** AUTO, shown bit-identical to threads = 1 in the sweep.
 
 **Factory defaults overridden explicitly:**
-- compositing off;
-- view transform **Raw** (MuJoCo writes clamp(rgba·light) with no gamma);
+- compositing, sequencer and motion blur off;
+- display device sRGB, view transform **Raw** (MuJoCo writes
+  clamp(rgba·light) with no gamma), look None, exposure 0, gamma 1, no
+  curve;
 - dither 0;
-- clamp indirect off;
-- Filter Glossy 0.
+- clamp direct 0 and clamp indirect 0, both meaning off;
+- Filter Glossy (`blur_glossy`) 0.
 
-**Image:** 128 × 128, 8-bit PNG, film not transparent.
+**Image:** 128 × 128, 8-bit RGB PNG, compression 15, resolution 100 %,
+film not transparent.
 
 **Lighting matched to `generate_mujoco.py` `flat`:**
 - **Overhead light.** MuJoCo has a spot at (0, 0, 3) pointing down,
@@ -525,11 +548,12 @@ done
 # verdicts: per-seed differences on identical folds, gates, §5 rules  ⚑ script
 ```
 
-**Per-seed differences need the per-seed R²**, which `perview_readout.py`
-currently reports only as a mean and range.
-
-⚑ Before the freeze, add one of the following, with a test:
-- a `--per-seed` field in the JSON;
-- a small `a2_verdicts.py` that recomputes `nested()` per seed.
-
-The readout itself does not change.
+**Per-seed R².** Each readout set in `perview_readout.py`'s JSON carries
+`r2_per_seed`: one R² per outer-fold seed, per axis. The folds depend only on
+the row count and the seed, so two worlds with the same 512 scenes get
+identical folds, and d(r, s) in §5 is a difference of two `r2_per_seed`
+entries.
+- The readout itself is unchanged: the mean, range and picks are computed as
+  before.
+- `tests/test_perview_readout.py` checks that each entry equals `nested()` at
+  that seed, and that the mean and range follow from them.

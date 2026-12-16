@@ -118,6 +118,24 @@ def readout_sets(F: np.ndarray) -> dict[str, np.ndarray]:
     return sets
 
 
+def summarize(X: np.ndarray, E: np.ndarray, axes, seeds: int, grid=GRID) -> dict:
+    """Nested readout over outer-fold seeds 0..seeds-1, as reported per readout set.
+
+    ``r2_per_seed`` keeps each seed's R^2 so two worlds with the same scenes can be
+    compared seed by seed: the folds depend only on the row count and the seed, so
+    equal n gives identical folds (the A2 paired rule, docs/RENDERER_ROBUSTNESS.md §5)."""
+    runs = [nested(X, E, grid=grid, seed=s) for s in range(seeds)]
+    per = np.stack([r["r2"] for r in runs])
+    bog = np.mean([r["best_of_grid"] for r in runs], 0)
+    return {
+        "r2": dict(zip(axes, per.mean(0).tolist(), strict=True)),
+        "r2_range": {a: [float(x), float(y)]
+                     for a, x, y in zip(axes, per.min(0), per.max(0), strict=True)},
+        "r2_per_seed": {a: per[:, c].tolist() for c, a in enumerate(axes)},
+        "best_of_grid": dict(zip(axes, bog.tolist(), strict=True)),
+        "picks": [p for r in runs for p in r["picks"]]}
+
+
 def main() -> None:
     from f31_measure import AXES, load_world
 
@@ -144,19 +162,10 @@ def main() -> None:
         print(f"[perview] {data}: {len(E)} scenes, {F.shape[1]} views, {F.shape[2]} dims per view"
               f"   nested R2 (best-of-grid), mean over {args.seeds} fold seeds")
         for name, X in readout_sets(F).items():
-            runs = [nested(X, E, seed=s) for s in range(args.seeds)]
-            r2 = np.mean([r["r2"] for r in runs], 0)
-            bog = np.mean([r["best_of_grid"] for r in runs], 0)
-            lo = np.min([r["r2"] for r in runs], 0)
-            hi = np.max([r["r2"] for r in runs], 0)
-            picks = [p for r in runs for p in r["picks"]]
+            world[name] = summarize(X, E, AXES, args.seeds)
+            picks = world[name]["picks"]
             edge = sorted({p[c] for p in picks for c in range(len(AXES))} & {GRID[0], GRID[-1]})
-            world[name] = {
-                "r2": dict(zip(AXES, r2.tolist(), strict=True)),
-                "r2_range": {a: [float(x), float(y)]
-                             for a, x, y in zip(AXES, lo, hi, strict=True)},
-                "best_of_grid": dict(zip(AXES, bog.tolist(), strict=True)), "picks": picks}
-            cells = zip(AXES, r2, bog, strict=True)
+            cells = ((a, world[name]["r2"][a], world[name]["best_of_grid"][a]) for a in AXES)
             print(f"  {name:8s} " + "  ".join(f"{a} {v:+.3f} ({b:+.3f})" for a, v, b in cells)
                   + (f"   picks at grid edge {edge}" if edge else ""))
         report["worlds"][data] = world
