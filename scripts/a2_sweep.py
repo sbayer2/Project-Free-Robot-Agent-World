@@ -356,14 +356,60 @@ def cmd_cone(a) -> None:
     print(json.dumps(out, indent=1))
 
 
+WORST_SCENE = "test_000078"  # metallic 0.986: the glossiest box in the pilot
+
+
+def cmd_worst_jobs(a) -> None:
+    """Cloud 96e75c6 check 2: the worst-case glossy box, seeds 0-3 at 256, 16 views."""
+    data, root = os.path.abspath(a.data), os.path.abspath(a.root)
+    jobs = [job(data, root, WORST_SCENE, v, 256, s, 0, lab=f"worst_n256_d0_s{s}")
+            for s in SEEDS for v in VIEWS]
+    with open(os.path.join(root, "jobs_worst.json"), "w") as fh:
+        json.dump(jobs, fh, indent=1)
+    print(f"{len(jobs)} worst-case jobs ({WORST_SCENE})")
+
+
+def cmd_permat(a) -> None:
+    """Cloud 96e75c6 checks 1 and 2: per-material noise ratios at 256 (OIDN off),
+    each against the same 32-material signal variance, with the materials'
+    appearance parameters. Descriptive; grades nothing."""
+    data, root = os.path.abspath(a.data), os.path.abspath(a.root)
+    with open(os.path.join(root, "lists.json")) as fh:
+        L = json.load(fh)
+    mk = np.load(os.path.join(root, "box_mask.npz"))
+    rows: dict = {}
+    mats = [(sid, lambda s: label(256, 0, s)) for sid in L["noise"]]
+    mats.append((WORST_SCENE, lambda s: f"worst_n256_d0_s{s}"))
+    for g in GRIDS:
+        box = mk[str(g)]
+        sig_var = feats(root, label(4096, 0, 0), L["signal"], g).var(axis=0, ddof=1)
+        for sid, lab in mats:
+            try:
+                per_seed = np.stack([feats(root, lab(s), [sid], g)[0] for s in L["seeds"]])
+            except FileNotFoundError:
+                continue
+            r = per_seed.var(axis=0, ddof=1) / sig_var
+            with open(os.path.join(data, sid, "sample.json")) as fh:
+                p = json.load(fh)["material_truth"]["appearance_params"]
+            e = rows.setdefault(sid, {k: round(p[k], 3) for k in ("metallic", "roughness",
+                                                                  "transmission")})
+            e[f"g{g}"] = {"median": float(np.median(r[box])),
+                          "p90": float(np.quantile(r[box], 0.9))}
+    with open(os.path.join(root, "permat_report.json"), "w") as fh:
+        json.dump(rows, fh, indent=1)
+    print(json.dumps(rows, indent=1))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["jobs", "mask", "analyze", "gate-jobs", "gate-check", "cone"])
+    ap.add_argument("cmd", choices=["jobs", "mask", "analyze", "gate-jobs", "gate-check", "cone",
+                                    "worst-jobs", "permat"])
     ap.add_argument("--data", default="data/pm_f31fix_loud_cam")
     ap.add_argument("--root", default="runs/a2_pilot/sweep")
     a = ap.parse_args()
     {"jobs": cmd_jobs, "mask": cmd_mask, "analyze": cmd_analyze,
-     "gate-jobs": cmd_gate_jobs, "gate-check": cmd_gate_check, "cone": cmd_cone}[a.cmd](a)
+     "gate-jobs": cmd_gate_jobs, "gate-check": cmd_gate_check, "cone": cmd_cone,
+     "worst-jobs": cmd_worst_jobs, "permat": cmd_permat}[a.cmd](a)
 
 
 if __name__ == "__main__":
