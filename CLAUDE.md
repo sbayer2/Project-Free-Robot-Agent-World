@@ -134,6 +134,6 @@ behavior variance before the fix, 25% after;
 `scripts/tilt_bug_oracle.py`); F17/F18/F22a re-baseline pending. 16-view
 worlds have 7 of 16 views below the floor (camera fix: PR #48). Standing
 headline from F28/F29: unity has no internal and no measurable operational
-signature at this scale. Knowledge graph current through F27. Open: F30
+signature at this scale. Knowledge graph current through F36 + the A2 prereg (frozen; 2026-12-17). Open: F30
 render-only data scaling; 256 px oblique legibility world; graded-push
 probe. F32 parked at DESIGN VOID. ABO stage 2 stays blocked (F22b).
