@@ -3410,8 +3410,10 @@ are P4 and P7:
    - Cycles' 16×16 and 32×32 loud readouts pick α at the grid's lower
      edge (0.001). The ctrl readouts pick the upper edge, as expected
      with no signal.
-   - The lower-edge pick can only understate Cycles' R². So it works
-     against DEPENDENT ↑, not for it.
+   - Being held at more shrinkage than the inner folds wanted should,
+     if anything, understate Cycles' R². So it works against
+     DEPENDENT ↑, not for it. This was not measured with a wider grid,
+     because the grid is frozen.
 5. **No independent re-grade.** The cloud reviewer was retired before
    grading. The verdicts come from `a2_verdicts.py` alone, and the table
    above was transcribed from `runs/a2/verdicts.json`.
