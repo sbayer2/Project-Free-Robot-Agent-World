@@ -332,3 +332,21 @@ def test_measure_reports_the_noise_readout_when_given():
     assert row["noise"]["rel"] == M.NOISE_REL
     assert row["noise"]["friction_nested"] == pytest.approx(row["friction_nested"], abs=0.02)
     assert "noise" not in M.measure(z, E, splits, Y, Y.copy(), [])
+
+
+def test_measure_log_density_nested_is_additive():
+    """A3 H2: measure() adds a nested log-density readout (same rule as friction,
+    on log density) without changing the friction keys F36 graded."""
+    rng = np.random.default_rng(0)
+    n, d = 120, 8
+    z = rng.normal(size=(n, d))
+    E = np.column_stack([np.exp(z[:, 0] + 0.05 * rng.normal(size=n)),  # density
+                         rng.uniform(size=n), rng.uniform(size=n)])
+    splits = np.array(["train"] * 90 + ["test"] * 30)
+    Y = rng.normal(size=(n, 3))
+    row = M.measure(z, E, splits, Y, Y.copy(), [{"latent_pr": 9.0}])
+    expect, picks = M.nested_grid(z, np.log(E[:, M.DENSITY]), M.FROZEN_GRID)
+    assert row["log_density_nested"] == expect and row["log_density_picks"] == picks
+    assert row["log_density_nested"] > 0.9
+    f, _ = M.nested_grid(z, E[:, M.FRICTION], M.FROZEN_GRID)
+    assert row["friction_nested"] == f

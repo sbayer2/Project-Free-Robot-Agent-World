@@ -76,7 +76,7 @@ under caffeinate.
 All come from `scripts/crossview_measure.py` (unchanged since F36), with
 checkpoints encoded on MLX's CPU stream (frozen, as in F36 §4):
 - **friction z R², nested** (primary for H1);
-- **log-density z R²** (primary for H2, *see open item O1*);
+- **log-density z R², nested** (`log_density_nested`; primary for H2);
 - final latent PR (G1);
 - held-out behaviour gain (H3, descriptive).
 
@@ -146,12 +146,11 @@ other than 128 px, real objects, and Atlas.
 
 ## 9. Open items before freeze
 
-- **O1 — density nested readout.** `crossview_measure` nests friction only;
-  density is at fixed α 1e-3. Either:
-  - (a) add a nested log-density readout, with tests, before the freeze; or
-  - (b) grade H2 on the fixed-α density readout.
-
-  The Mac session prefers (a), for symmetry with H1.
+- **O1 — density nested readout: DONE (2026-12-18).** `crossview_measure`
+  now also reports `log_density_nested`: the same frozen grid and
+  `nested_grid` rule as friction, on log density. It is an additive key,
+  so F36's readouts are unchanged (test:
+  `test_measure_log_density_nested_is_additive`). H2 is graded on it.
 - **O2 — stability result** (§3), to be filled in.
 - **O3 — owner's odds,** if any, attributed.
 
