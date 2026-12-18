@@ -1,10 +1,20 @@
-# A3 — Does a trained encoder keep what Cycles shows? (DRAFT, not frozen)
+# A3 — Does a trained encoder keep what Cycles shows?
 
-*Status: **DRAFT 1, 2026-12-18**, by the Mac session (Mac-only since the
-cloud session was retired on 2026-12-18). Nothing here is frozen. The freeze
-needs the owner's go and a §6 SHA-256, as for A2. No loud-world training on a
-Cycles world has been run. The only training so far is the stability check
-in §3, which runs on the ctrl world and reads no essence.*
+**Status: FROZEN preregistration, 2026-12-18, on the owner's go ("freeze
+A3 and start the run").** Draft 1 was merged in #65, and O1 and O2 were
+closed in #66. Nothing in §3–§6 changed at the freeze. The session is
+Mac-only: the cloud session was retired on 2026-12-18, so the freeze is
+timestamped by this commit alone.
+
+**§6 is hashed.** Its SHA-256 covers the bytes from the `## 6.` heading line
+up to the `## 7.` heading:
+
+    awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/CYCLES_TRAINED.md | shasum -a 256
+      aa41e2335e9abba0ca8127879504d9949e87d43419cb479decbb5068e8a25e42
+
+The runs use the trainer and `scripts/crossview_measure.py` at this freeze
+commit. Before any loud-world training on a Cycles world, the only
+training was the ctrl-world stability check (§3).
 
 ## 1. Why this, why now
 
@@ -158,7 +168,8 @@ other than 128 px, real objects, and Atlas.
   so F36's readouts are unchanged (test:
   `test_measure_log_density_nested_is_additive`). H2 is graded on it.
 - **O2 — stability result: DONE** (§3; healthy, PR ≥ 33.9).
-- **O3 — owner's odds,** if any, attributed.
+- **O3 — owner's odds: none added** (owner, 2026-12-18). The §6 odds are
+  the Mac session's alone.
 
 ## 10. Reproduce (after the freeze)
 
