@@ -161,9 +161,12 @@ def cmd_spz_header(a) -> None:
         if not url:
             rows[tag] = {"error": "no splat url"}
             continue
+        if not url.startswith("https://"):
+            rows[tag] = {"error": "splat url is not https"}
+            continue
         req = urllib.request.Request(url, headers={"Range": "bytes=0-65535"})
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=60) as resp:  # nosec B310 - https checked above
                 raw = resp.read(65536)
                 status = resp.status
         except Exception as e:  # report the failure without the URL
