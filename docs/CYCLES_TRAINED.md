@@ -66,17 +66,23 @@ per-view construction at 0.641.
 - **Pre-freeze stability check.** This applies F36's lesson that one ctrl
   seed per arm is too weak. P0 trains on `ctrl_cam_cyR1` with seeds
   100–102 (`runs/a3/stability`, local), reporting only final PR and
-  finiteness. *Result: pending in this draft.*
+  finiteness.
+  - **Result (2026-12-18, code 472b698):** all three are healthy.
+  - Final PR: 35.0, 36.4 and 39.9.
+  - The lowest PR at any epoch is 33.9 (floor 8), and no value is
+    non-finite.
+  - Unlike F36's attention arms, P0 never approached the floor on the
+    Cycles ctrl world.
 
-Cost: about 3 min per run on the Mac, so 50 runs take about 2.5 h, on AC
-under caffeinate.
+Cost: about 4.2 min per run on the Mac (measured in the stability check),
+so 50 runs take about 3.5 h, on AC under caffeinate.
 
 ## 4. Readouts
 
 All come from `scripts/crossview_measure.py` (unchanged since F36), with
 checkpoints encoded on MLX's CPU stream (frozen, as in F36 §4):
 - **friction z R², nested** (primary for H1);
-- **log-density z R²** (primary for H2, *see open item O1*);
+- **log-density z R², nested** (`log_density_nested`; primary for H2);
 - final latent PR (G1);
 - held-out behaviour gain (H3, descriptive).
 
@@ -146,13 +152,12 @@ other than 128 px, real objects, and Atlas.
 
 ## 9. Open items before freeze
 
-- **O1 — density nested readout.** `crossview_measure` nests friction only;
-  density is at fixed α 1e-3. Either:
-  - (a) add a nested log-density readout, with tests, before the freeze; or
-  - (b) grade H2 on the fixed-α density readout.
-
-  The Mac session prefers (a), for symmetry with H1.
-- **O2 — stability result** (§3), to be filled in.
+- **O1 — density nested readout: DONE (2026-12-18).** `crossview_measure`
+  now also reports `log_density_nested`: the same frozen grid and
+  `nested_grid` rule as friction, on log density. It is an additive key,
+  so F36's readouts are unchanged (test:
+  `test_measure_log_density_nested_is_additive`). H2 is graded on it.
+- **O2 — stability result: DONE** (§3; healthy, PR ≥ 33.9).
 - **O3 — owner's odds,** if any, attributed.
 
 ## 10. Reproduce (after the freeze)

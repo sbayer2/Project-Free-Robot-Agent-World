@@ -18,7 +18,9 @@ Per run, on the world it was trained on (all scenes):
   tested equal to nested_grid), so 4096 columns cost no more than 256;
 - descriptive: friction nested and fixed on z encoded with relative input
   noise (NOISE_REL, default 1e-4) on every Linear and Conv2d, a probe of how
-  fragile the stored friction is (cloud-notes 3b53754).
+  fragile the stored friction is (cloud-notes 3b53754);
+- log-density z R^2, nested the same way (added 2026-12-18 for
+  docs/CYCLES_TRAINED.md H2; an extra key, so F36's readouts are unchanged).
 
 Checkpoints are encoded on MLX's CPU stream, exact float32 (frozen, owner
 2026-11-17). The Metal GPU's float32 matmul rounds its inputs (relative
@@ -49,6 +51,8 @@ sys.path.insert(0, HERE)
 from f31_measure import AXES, heldout_r2, load_world, r2_dict  # noqa: E402
 from perview_readout import nested as nested_dual  # noqa: E402
 from z_readout_alpha import FRICTION, nested_grid, std_rank  # noqa: E402
+
+DENSITY = 0  # essence axis 0 (z_readout_alpha: density, friction, restitution)
 
 FROZEN_GRID = (1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0)
 FROZEN_DEVICE = "cpu"
@@ -100,7 +104,9 @@ def measure(z: np.ndarray, E: np.ndarray, splits: np.ndarray, Y: np.ndarray,
     y = E[:, FRICTION]
     nested, picks = nested_grid(z, y, FROZEN_GRID)
     active, rank = std_rank(z)
+    ld_nested, ld_picks = nested_grid(z, np.log(E[:, DENSITY]), FROZEN_GRID)
     row = {"friction_nested": nested, "nested_picks": picks,
+           "log_density_nested": ld_nested, "log_density_picks": ld_picks,
            "z_r2_fixed": r2_dict(z, E), "z_r2_heldout": heldout_r2(z, E, splits),
            "active_dims": active, "std_rank": rank,
            "latent_pr": history[-1].get("latent_pr") if history else None,
@@ -225,6 +231,7 @@ def main() -> None:
         report["runs"][r] = row
         print(f"  {r} [{row['view_pool']}]: friction nested {row['friction_nested']:+.3f}"
               f" fixed {row['z_r2_fixed']['friction']:+.3f}"
+              f" | log density nested {row['log_density_nested']:+.3f}"
               f" held-out {row['z_r2_heldout']['friction']:+.3f}"
               f" | rank {row['std_rank']}/{row['active_dims']} PR {row['latent_pr']:.1f}"
               + (" NONFINITE" if row["nonfinite"] else "")
