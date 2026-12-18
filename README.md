@@ -154,6 +154,19 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 > without ever making it stronger. [`docs/ABO_COUPLING.md`](docs/ABO_COUPLING.md)
 > (F22) preregisters the experiment that does, with a plain-English explanation
 > in its Appendix A.
+>
+> **Latest (F37, 2026-12-18): the renderer was capping what the photos show.**
+> The same 512 materials were re-rendered with a path tracer (Blender Cycles)
+> in place of MuJoCo's rasteriser. Nothing else changed: cameras, lighting,
+> folds and readout are identical. A linear pixel readout then recovers
+> friction at R² 0.97 (MuJoCo 0.62) and log density at 0.98–0.99 (MuJoCo
+> 0.51–0.53). All four preregistered gates pass, and the verdict is
+> DEPENDENT ↑ on every readout and every seed. Every pixel-legibility number
+> above is therefore a MuJoCo-specific *lower bound*. This concerns the
+> appearance side only: no model was trained, and the behavior results
+> stand. Next is a separately preregistered trained-model arm on the Cycles
+> worlds ([FINDINGS F37](docs/FINDINGS.md),
+> [`docs/RENDERER_ROBUSTNESS.md`](docs/RENDERER_ROBUSTNESS.md)).
 
 | Part | State |
 |---|---|
@@ -174,6 +187,7 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 | Render-fidelity ladder (noise + oblique 256 px lighting) | ✅ F21: neither lever moves behavior gain off ~1.5; render is not the barrier |
 | Real scanned objects (GSO): measured mass + concave mesh physics | ✅ data layer done; **physics path sandbox-verified** ([GSO_EXPERIMENT.md](docs/GSO_EXPERIMENT.md)) |
 | Real-product reality test (ABO) | ⚠️ VOID by preregistered gates ([FINDINGS F14/F16](docs/FINDINGS.md)); probe battery mass-blind under assumed contact params |
+| Renderer robustness: MuJoCo vs Blender Cycles, same materials | ✅ F37: DEPENDENT ↑ — Cycles pixels carry far more friction/density (0.97–0.99 vs 0.51–0.63); gates pass |
 | Coupling-strength ladder: is the limit the world or the architecture? | 📋 preregistered, not run ([ABO_COUPLING.md](docs/ABO_COUPLING.md)); staged — cheap synthetic pilot gates the rest |
 
 ## Repository layout

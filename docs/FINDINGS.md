@@ -3285,6 +3285,172 @@ python scripts/crossview_exploratory.py --root runs/xv \
     --stability runs/xv_cam/stability > runs/xv/crossview_exploratory.md
 ```
 
+### F37 — ⭐ Renderer robustness (A2): pixel legibility is renderer-DEPENDENT ↑ — re-rendered in Blender Cycles, the same 512 materials read friction at 0.97 and log density at 0.98–0.99, against MuJoCo's 0.62 and 0.51–0.53; all four gates pass
+
+*(Registered. Sources:*
+- *Preregistration: `docs/RENDERER_ROBUSTNESS.md`, frozen at 65d9f4a (2026-12-16T21:06:04Z) on the owner's go, §6 SHA-256 `6e570d7d…b117d3`. PR #63. The working name was A2; the F-number was assigned 2026-12-18 by the Mac session under the owner's standing authorization for the project.*
+- *Cloud timestamp record of the freeze on `claude/cloud-notes`. The cloud session was retired on 2026-12-18 (note 89b5afc), so the run, the grading and this entry are timestamped by dated commits only, with no independent cloud re-grade.*
+- *Renders: `scripts/a2_blender_render.py` (SHA-256 `18132cd2…`), Blender 5.3.1, Cycles CPU, 256 samples, seed 0, adaptive sampling and denoising off. 32,768 renders, finished 2026-12-17T22:40:35Z. Assembled worlds `data/pm_f31fix_{loud,ctrl}_cam_cy{R1,R2}`, each with an `.assembly.json`.*
+- *Readouts: `scripts/perview_readout.py`, unchanged since F36. Verdicts: `scripts/a2_verdicts.py` → `runs/a2/verdicts.json` (gitignored).)*
+
+**The question.** Every pixel-legibility number in this project so far
+went through MuJoCo's rasteriser. That rasteriser maps a material to an
+image through three hand-picked formulas: specular = 0.5·metallic + 0.1,
+shininess = 1 − roughness and reflectance = 0.6·metallic. It never draws
+transmission. A2 holds materials, cameras, lighting, folds and readout
+fixed and changes only the renderer, to a path tracer.
+
+**Does the material a linear readout recovers depend on the renderer?**
+- The readout: nested 5-fold ridge on block-mean pixels, 16 views
+  concatenated.
+- The graded arm R1 is MuJoCo-equivalent (transmission 0).
+- d(r, s) = R²(Cycles R1) − R²(MuJoCo) on identical folds, for each
+  readout r and fold seed s.
+
+**Gates: all pass.**
+
+| gate | result |
+|---|---|
+| G-repro | 144 / 144 spot checks bit-identical, in each of the 4 world-arms |
+| G-complete | 4 × 8,192 renders; every non-image file byte-identical to its source; `verify` clean |
+| G-rig | `check_rig` passed on every render; the settings dumps of all 10 run segments match except `render.filepath` |
+| G-ctrl | every ctrl readout is between −0.004 and −0.010 on both renderers (bar < 0.10) |
+
+**Verdicts (§5: \|d\| > 0.10 on all three seeds with one sign = DEPENDENT).**
+
+| readout | MuJoCo | Cycles R1 | d, seeds 0 / 1 / 2 | verdict |
+|---|---|---|---|---|
+| F8 (friction, 8×8) | 0.630 | 0.965 | +0.334 / +0.337 / +0.333 | DEPENDENT ↑ |
+| F16 (friction, 16×16) | 0.616 | 0.976 | +0.363 / +0.359 / +0.358 | DEPENDENT ↑ |
+| D8 (log density, 8×8) | 0.506 | 0.976 | +0.484 / +0.449 / +0.475 | DEPENDENT ↑ |
+| D16 (log density, 16×16) | 0.527 | 0.986 | +0.457 / +0.418 / +0.501 | DEPENDENT ↑ |
+
+**Overall: DEPENDENT ↑.** Every d is 3.3–5.0 times the bar, with the same
+sign on every seed, both axes and both resolutions. Under MuJoCo the
+readout recovers about 64 % of the friction Cycles shows and about 53 %
+of the log density.
+
+**Descriptive (no verdict).**
+
+| concat R² | MuJoCo | Cycles R1 | Cycles R2 |
+|---|---|---|---|
+| friction, 32×32 | 0.629 | 0.979 | 0.973 |
+| log density, 32×32 | 0.569 | 0.987 | 0.983 |
+| linear density, 16×16 | 0.357 | 0.945 | 0.931 |
+| restitution, 16×16 | 0.946 | 0.992 | 0.983 |
+
+- R2 is the arm that samples transmission and IOR. It reads lower than
+  R1 everywhere, by 0.009 (F16), 0.014 (D16), 0.043 (F8) and 0.062 (D8).
+- The B′ Atlas pilot is a separate descriptive record and is not part of
+  F37 (§8).
+
+**Post hoc, descriptive (noticed while drafting the follow-up; not
+registered).** The same readout files carry a `mean` set: block features
+averaged over the 16 views. That is the pixel analogue of P0's mean pool.
+
+| view-averaged pixels, R² | MuJoCo | Cycles R1 | Cycles R2 |
+|---|---|---|---|
+| friction, 8×8 | 0.005 | 0.922 | 0.830 |
+| friction, 16×16 | 0.597 | 0.966 | 0.915 |
+| log density, 8×8 | −0.006 | 0.924 | 0.831 |
+| log density, 16×16 | 0.328 | 0.959 | 0.893 |
+
+- Under MuJoCo at 8×8, friction is visible only across views: averaging
+  the views erases it, while concatenating them reads 0.630.
+- Under Cycles, the view average keeps nearly all of it.
+- F36 was framed on the premise that "friction's only visual cue is a
+  cross-view signal". That premise held for MuJoCo's pixels. These numbers
+  suggest it does not hold for a path tracer.
+- This is a pixel statement. It does not say what a trained mean-pool
+  encoder keeps; that question is registered separately (see
+  `docs/CYCLES_TRAINED.md`, draft).
+
+**Predictions (§6, registered at real odds before any Blender readout).**
+
+| prediction | outcome | odds the registration gave the outcome |
+|---|---|---|
+| P1: G-ctrl passes, 90 % | **TRUE** | 90 % |
+| P2: overall ROBUST, 20 % | **FALSE**: DEPENDENT | 80 % |
+| P3: D16 DEPENDENT ↑, 50 % | **TRUE** | 50 % |
+| P4: F16 ROBUST, 40 % | **FALSE**: DEPENDENT ↑ | 30 % |
+| P5: F8 and F16 get the same verdict, 70 % | **TRUE** | 70 % |
+| P6: restitution concat 16×16 ≥ 0.85 in R1, 85 % | **TRUE**: 0.992 | 85 % |
+| P7 (descriptive): R2's F16 and D16 each > 0.05 below R1, 55 % | **FALSE**: 0.009 and 0.014 | 45 % |
+
+Read this table by the odds column. P2 named a proposition the forecast
+gave only 20 %, so "FALSE" there is the favoured outcome. The real misses
+are P4 and P7:
+- P4 expected friction to hold, because both renderers widen the
+  highlight with roughness. Friction moved as much as density did.
+- P7 expected visible transmission to replace surface cues. It barely
+  did, which fits clarity being skewed toward opaque (§6).
+
+**What this shows (§7, DEPENDENT ↑, frozen before the data).**
+- **MuJoCo's shading under-shows the material.** This is direct evidence
+  for F20/F21's Link 2 on the appearance side: the render caps what the
+  photos carry.
+- **The project's pixel ceilings are renderer-specific lower bounds.**
+  This covers the F19 ceiling and the per-view pixel readout that F36's
+  worlds use.
+- **The gap is not exposure.** The readout standardizes each column,
+  which cancels a per-block gain or offset shared across worlds. What
+  survives is non-affine shading structure.
+  - **Post hoc (mechanism not measured):** metallic's diffuse↔specular
+    trade, GGX vs Phong lobes, shadows and interreflection (§4).
+- **The next question is a trained-model arm on Cycles worlds,** under its
+  own preregistration. §5 forbids re-running this one to change a verdict.
+
+**What it does not show.**
+- **Nothing about trained encoders (§8).** F36's D1 (0.641 vs 0.421) is a
+  readout of P0's trained latents, not of pixels. F37 bounds the pixels
+  P0 would see. It does not re-measure what P0 keeps.
+- **Nothing about behaviour or unity.** F21's null and the F26–F29
+  headline are untouched.
+- **"Under-shows" is relative to Cycles under this rig,** not to ground
+  truth. The rig was matched to MuJoCo, not made identical to it: a
+  camera-aligned Sun headlight and a cos¹⁰ overhead mask. G-rig checks
+  that the settings stayed constant, not that the two renderers' lighting
+  is equivalent.
+- **The scope is narrow.** One renderer pair, 128 px, box scenes, and the
+  `loud` world, which was built to couple appearance strongly to essence.
+  R² near 1 there is close to a best case, not typical photos.
+- **The noise limitation stands as stated in §5.** It is not bought off.
+
+**Deviations and disclosures (none changes a gate or a verdict).**
+1. **Live-vs-headless evidence is thin.**
+   - Each R1 arm rendered its first scene (16 views) live, then went
+     headless from N = 16.
+   - G-repro samples every 64th job, so only job 0 compares live against
+     headless: one image per R1 arm, bit-identical.
+   - The other 143 gate images per arm are headless repeats (R0).
+2. **R2 was rendered fully headless (N = 0).** Its G-repro is all R0.
+3. **ctrl R1 was paused for power.** The 27 W adapter could not hold the
+   load, so the run paused and resumed on the 94 W adapter. The segments
+   are covered by G-rig.
+4. **The α grid edge was hit.**
+   - Cycles' 16×16 and 32×32 loud readouts pick α at the grid's lower
+     edge (0.001). The ctrl readouts pick the upper edge, as expected
+     with no signal.
+   - Being held at more shrinkage than the inner folds wanted should,
+     if anything, understate Cycles' R². So it works against
+     DEPENDENT ↑, not for it. This was not measured with a wider grid,
+     because the grid is frozen.
+5. **No independent re-grade.** The cloud reviewer was retired before
+   grading. The verdicts come from `a2_verdicts.py` alone, and the table
+   above was transcribed from `runs/a2/verdicts.json`.
+
+Reproduce (Mac): render, gate and assemble with `docs/RENDERER_ROBUSTNESS.md`
+§9 for each world-arm, then:
+
+```bash
+for g in 8 16 32; do
+  python scripts/perview_readout.py --block $g --log-density --data \
+    data/pm_f31fix_{loud,ctrl}_cam{,_cyR1,_cyR2} --out runs/a2/perview_b${g}_log.json
+done
+python scripts/a2_verdicts.py --readouts runs/a2/perview_b8_log.json runs/a2/perview_b16_log.json \
+    --gates runs/a2/gates.json --out runs/a2/verdicts.json
+```
+
 ---
 
 ## 4. Next steps — the gap is NOT intrinsic; the fork is resolved
@@ -3352,6 +3518,6 @@ Reproduce F8: `python tests/batch_probe_stability.py`.
 
 ---
 
-*Tests: 299 across 39 suites, all passing (2 skipped with the cloud deps installed); core imports with no
+*Tests: 465 across 54 suites, all passing on the Mac (13 skipped; 2026-12-18); core imports with no
 mujoco/bpy/trimesh/numpy/mlx/torch. Personal research; not affiliated with World
 Labs.*
