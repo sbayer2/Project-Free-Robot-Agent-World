@@ -167,6 +167,14 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 > stand. Next is a separately preregistered trained-model arm on the Cycles
 > worlds ([FINDINGS F37](docs/FINDINGS.md),
 > [`docs/RENDERER_ROBUSTNESS.md`](docs/RENDERER_ROBUSTNESS.md)).
+>
+> **And the model keeps it (F38, 2026-12-18).** Trained on the Cycles
+> pixels, the same encoder holds friction at 0.86 (was 0.42) and density
+> at 0.82 (was 0.02). All 20 seeds separate from the MuJoCo-trained arm.
+> But held-out behavior prediction *fell* to chance (gain 1.043 → 1.001):
+> far more material in the latent did not help predict how objects move.
+> The essence reaches the latent and still doesn't reach behavior
+> ([FINDINGS F38](docs/FINDINGS.md), [`docs/CYCLES_TRAINED.md`](docs/CYCLES_TRAINED.md)).
 
 | Part | State |
 |---|---|
@@ -188,6 +196,7 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 | Real scanned objects (GSO): measured mass + concave mesh physics | ✅ data layer done; **physics path sandbox-verified** ([GSO_EXPERIMENT.md](docs/GSO_EXPERIMENT.md)) |
 | Real-product reality test (ABO) | ⚠️ VOID by preregistered gates ([FINDINGS F14/F16](docs/FINDINGS.md)); probe battery mass-blind under assumed contact params |
 | Renderer robustness: MuJoCo vs Blender Cycles, same materials | ✅ F37: DEPENDENT ↑ — Cycles pixels carry far more friction/density (0.97–0.99 vs 0.51–0.63); gates pass |
+| Trained encoder on Cycles worlds | ✅ F38: material in z RISES (friction 0.42→0.86, density 0.02→0.82); held-out behavior gain falls to chance |
 | Coupling-strength ladder: is the limit the world or the architecture? | 📋 preregistered, not run ([ABO_COUPLING.md](docs/ABO_COUPLING.md)); staged — cheap synthetic pilot gates the rest |
 
 ## Repository layout

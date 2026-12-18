@@ -3451,6 +3451,129 @@ python scripts/a2_verdicts.py --readouts runs/a2/perview_b8_log.json runs/a2/per
     --gates runs/a2/gates.json --out runs/a2/verdicts.json
 ```
 
+### F38 — ⭐ Trained on Cycles pixels, today's encoder keeps the material: friction in z 0.421 → 0.864 and log density 0.020 → 0.822 (both RISES, every seed separated); held-out behaviour gain falls to chance (1.043 → 1.001)
+
+*(Registered. Sources:*
+- *Preregistration: `docs/CYCLES_TRAINED.md` (A3), frozen at ba51f4e (2026-12-18T19:07Z) on the owner's go, §6 SHA-256 `aa41e233…8a25e42`. PRs #66 (O1, O2), #67 (freeze) and #68 (grader). The F-number was assigned by the Mac session under the owner's standing authorization.*
+- *Runs: 50 MLX trainings at the frozen code (pinned worktree), `runs/a3/run_all.sh` (gitignored), 19:07:34Z–22:15:32Z on AC. No failures.*
+- *Readouts: `scripts/crossview_measure.py` at ba51f4e, CPU-encoded.*
+- *Grading: `scripts/a3_verdicts.py` (916a5f7), committed about one minute into training, before any readout existed. Output: `runs/a3/verdicts.json` (local).*
+- *No independent re-grade: the session is Mac-only.)*
+
+**The question.** F37 showed that Cycles pixels carry far more material
+than MuJoCo's. Does today's encoder keep it when trained on those pixels?
+- The encoder is P0: views averaged, joint loss, F36's settings.
+- Only the renderer of the training images changes. Physics, labels,
+  splits, seeds, code and budget are identical.
+
+**Gates: all pass.**
+
+| gate | result |
+|---|---|
+| G1 health | all 50 runs PR ≥ 8 and finite; the lowest final PR is 28.8 (a ctrl run) |
+| G2 memorisation guard | every ctrl run reads friction and log density ≤ −0.010 on both renderers |
+| G3 apparatus | T-mj friction 0.421 against F36's P0 anchor of 0.421; **seed-for-seed bit-identical to F36's P0** (20 of 20, max \|Δ\| 0.0), a month later at newer code |
+
+**Verdicts (§5: Δ ≥ 0.10 and t ≥ 2.5 = RISES; 20 seeds per arm).**
+
+| hypothesis | MuJoCo-trained | Cycles-trained | Δ | Welch t | verdict |
+|---|---|---|---|---|---|
+| H1 friction z R², nested | 0.421 ± 0.048 | 0.864 ± 0.034 | +0.443 | +33.8 | **RISES** |
+| H2 log-density z R², nested | 0.020 ± 0.029 | 0.822 ± 0.047 | +0.802 | +65.6 | **RISES** |
+
+The arms do not overlap:
+- the lowest Cycles friction (0.768) exceeds the highest MuJoCo (0.502);
+- the lowest Cycles log density (0.655) exceeds the highest MuJoCo
+  (0.071).
+
+**H3, held-out behaviour gain (descriptive, no verdict).**
+
+| arm | gain (MSE of the train mean ÷ MSE of the model) |
+|---|---|
+| T-mj (MuJoCo, loud) | 1.043 ± 0.004 |
+| T-cy (Cycles, loud) | **1.001 ± 0.019** (min 0.974) |
+| C-mj and C-cy (no material in the pixels) | 1.037 ± 0.001 on both |
+
+**Co-reported (descriptive).**
+
+| readout | T-mj | T-cy |
+|---|---|---|
+| friction, fixed α | 0.395 ± 0.062 | 0.786 ± 0.046 |
+| density, fixed α (linear) | −0.006 ± 0.025 | 0.569 ± 0.060 |
+| restitution, fixed α | 0.982 ± 0.004 | 0.962 ± 0.008 |
+| friction, held-out split | 0.575 ± 0.104 | 0.864 ± 0.070 |
+| friction, nested, under 10⁻⁴ input noise | 0.417 | 0.862 |
+| final latent PR | 58.5 ± 8.0 | 52.7 ± 8.3 |
+
+**Predictions (§6, Mac session, before any loud Cycles training).**
+
+| prediction | outcome |
+|---|---|
+| P1: G1 passes in all four arms, 85 % | **TRUE** |
+| P2: H1 friction RISES, 60 % | **TRUE**: +0.443 |
+| P3: H2 log density RISES, 65 % | **TRUE**: +0.802 |
+| P4: H3 gain rises by more than 0.05, 25 % | **FALSE**: it fell by 0.042 |
+
+P4's 75 % side came true, but in a direction the forecast did not
+anticipate: behaviour got *worse*.
+
+**What this shows (§7, frozen before the data).**
+- **The encoder keeps what the renderer shows.** The same architecture
+  that held 0.421 friction and almost no density from MuJoCo pixels holds
+  0.86 and 0.82 from Cycles pixels.
+- **F36's pooling loss was largely a MuJoCo artefact.**
+  - F36's D1 found that per-view latents held 0.641 of friction against
+    the average's 0.421, and blamed the view average.
+  - Trained on Cycles, the plain view average holds 0.864, above D1's
+    best construction.
+  - Consistent with F37's view-average table: under Cycles, friction no
+    longer needs cross-view comparison. The mixer question (F36 option
+    c) loses its premise on Cycles worlds.
+- **MuJoCo-trained z is density-blind (0.020).** That is despite MuJoCo
+  pixels carrying log density at 0.51–0.53 when concatenated. The P0
+  average discards it, in line with MuJoCo's view-mean pixels at 8×8
+  (−0.006). F19–F21's appearance-side numbers on MuJoCo worlds measured a
+  renderer-plus-pooling cap, not the encoder's capacity.
+- **H3 moved, in the opposite direction from "qualify F21".**
+  - With material in z at 0.82–0.86, held-out behaviour prediction is no
+    better than predicting the train mean.
+  - The MuJoCo arm's 1.043 matches the no-material ctrl worlds' 1.037,
+    so its small gain was never essence-driven.
+  - This strengthens F18–F21: more essence in z does not reach
+    behaviour. Here it coincides with a loss.
+  - Per §7 this is descriptive. A claim needs its own preregistration.
+
+**Post hoc (mechanism not measured).** The world's split holds out the
+extrapolation corner: 20 of 512 scenes, with density 0.55–1.01 and
+restitution 0.6–0.9 (the manifest's `holdout_region`).
+- **Candidate mechanism.** A density-blind z maps the held-out heavy
+  objects into familiar territory, where the head returns a shape-based
+  prediction worth about 1.04. A z that *encodes* density places them
+  where the head has never seen training data, and its extrapolation
+  there is poor.
+- **Status.** Untested. It predicts that an interior holdout would show
+  T-cy's gain ≥ T-mj's. That test needs retraining, so it belongs in a
+  new preregistration.
+- **Competing explanation, also untested.** Capacity competition: the
+  joint loss spends z on appearance at the head's expense. Restitution's
+  small drop (0.982 → 0.962) is weakly in that direction.
+
+**What it does not show.**
+- **It is not a coherence (unity) measurement.** No nudge test was run,
+  and F26–F29 stand.
+- **It covers one architecture (P0), one budget (50 epochs), 128 px, box
+  scenes and the `loud` world,** which was built to couple appearance to
+  essence strongly.
+- **The behaviour result is descriptive, on one split of only 20 test
+  scenes.** It is the same 20 scenes for every seed, so the seeds do not
+  sample new test objects.
+
+Reproduce (Mac): `docs/CYCLES_TRAINED.md` §10, then
+
+```bash
+python scripts/a3_verdicts.py --root runs/a3 --out runs/a3/verdicts.json
+```
+
 ---
 
 ## 4. Next steps — the gap is NOT intrinsic; the fork is resolved
