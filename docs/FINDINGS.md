@@ -3344,6 +3344,27 @@ of the log density.
 - The B′ Atlas pilot is a separate descriptive record and is not part of
   F37 (§8).
 
+**Post hoc, descriptive (noticed while drafting the follow-up; not
+registered).** The same readout files carry a `mean` set: block features
+averaged over the 16 views. That is the pixel analogue of P0's mean pool.
+
+| view-averaged pixels, R² | MuJoCo | Cycles R1 | Cycles R2 |
+|---|---|---|---|
+| friction, 8×8 | 0.005 | 0.922 | 0.830 |
+| friction, 16×16 | 0.597 | 0.966 | 0.915 |
+| log density, 8×8 | −0.006 | 0.924 | 0.831 |
+| log density, 16×16 | 0.328 | 0.959 | 0.893 |
+
+- Under MuJoCo at 8×8, friction is visible only across views: averaging
+  the views erases it, while concatenating them reads 0.630.
+- Under Cycles, the view average keeps nearly all of it.
+- F36 was framed on the premise that "friction's only visual cue is a
+  cross-view signal". That premise held for MuJoCo's pixels. These numbers
+  suggest it does not hold for a path tracer.
+- This is a pixel statement. It does not say what a trained mean-pool
+  encoder keeps; that question is registered separately (see
+  `docs/CYCLES_TRAINED.md`, draft).
+
 **Predictions (§6, registered at real odds before any Blender readout).**
 
 | prediction | outcome | odds the registration gave the outcome |
