@@ -43,9 +43,12 @@ EOF
       --log $R/render_check_log.jsonl > $R/render_check_stdout.log 2>&1
   $PY - <<EOF
 import hashlib, json, os
-h = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest() if os.path.exists(p) else None
+import numpy as np
+from PIL import Image
+# decoded pixels, A2's G-repro method: PNG tEXt metadata (Date, render timings) always differs
+px = lambda p: np.asarray(Image.open(p).convert("RGB")) if os.path.exists(p) else None
 jobs = json.load(open("$R/render_check_jobs.json"))
-same = [h(j["out"]) is not None and h(j["out"]) == h(j["ref"]) for j in jobs]
+same = [px(j["out"]) is not None and np.array_equal(px(j["out"]), px(j["ref"])) for j in jobs]
 json.dump({"pass": all(same), "n": len(same), "identical": sum(same)}, open("$R/render_check.json", "w"))
 EOF
   log "render check $(cat $R/render_check.json)"

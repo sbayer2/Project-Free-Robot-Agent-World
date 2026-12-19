@@ -13,6 +13,16 @@ up to the `## 7.` heading:
 
 The autopilot runs from a worktree pinned at this freeze commit.
 
+**Deviation 1 (2026-12-19, during the run; does not touch §3–§6 or any
+outcome).** The frozen autopilot compared G-render images by file bytes,
+and that check failed 0 of 16. Every difference was in PNG `tEXt` metadata:
+Blender stamps the render date and timings. The decoded pixels and the
+IDAT image bytes were identical in 16 of 16, which is A2's G-repro method
+(`a2_sweep.py gate-check`). `runs/a5/render_check.json` was re-scored
+that way, and the byte-level first pass is kept inside it. The autopilot's
+check is fixed for reruns (this commit). The running autopilot, pinned at
+the freeze, reads the re-scored file.
+
 ## 1. Why this, why now
 
 F39 (A4) found that on the interior holdout, models whose z carries
