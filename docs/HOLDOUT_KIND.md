@@ -1,6 +1,19 @@
 # A4 — Is F38's behaviour drop an extrapolation effect?
 
-*Status: DRAFT 1, 2026-12-19, Mac session.*
+**Status: FROZEN preregistration, 2026-12-19, on the owner's go ("draft and
+freeze").** It was drafted and frozen in one sitting: draft 1 is the parent
+commit, and nothing in §3–§6 changed at the freeze. The session is
+Mac-only, so the freeze is timestamped by this commit alone. The owner
+added no odds.
+
+**§6 is hashed.** Its SHA-256 covers the bytes from the `## 6.` heading line
+up to the `## 7.` heading:
+
+    awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/HOLDOUT_KIND.md | shasum -a 256
+      793f44226b9c9d4b6664c7b54b335783721fd04ffe37f0d9dacf4292a059897a
+
+The runs use the trainer, `crossview_measure` and `a4_verdicts` at this
+freeze commit.
 
 ## 1. Why this, why now
 
