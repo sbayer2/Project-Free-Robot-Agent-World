@@ -175,6 +175,14 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 > far more material in the latent did not help predict how objects move.
 > The essence reaches the latent and still doesn't reach behavior
 > ([FINDINGS F38](docs/FINDINGS.md), [`docs/CYCLES_TRAINED.md`](docs/CYCLES_TRAINED.md)).
+>
+> **Not an edge effect (F39, 2026-12-19).** Re-tested on objects from the
+> *middle* of the training range, the drop got larger. Models whose latent
+> carries material predict held-out behavior *worse than a constant guess*
+> (MuJoCo-trained 0.63, Cycles-trained 0.50). Models trained on worlds where
+> looks carry no physics stay at the guess (0.98). At this data scale, letting
+> the behavior head see material hurts generalization
+> ([FINDINGS F39](docs/FINDINGS.md), [`docs/HOLDOUT_KIND.md`](docs/HOLDOUT_KIND.md)).
 
 | Part | State |
 |---|---|
@@ -197,6 +205,7 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 | Real-product reality test (ABO) | ⚠️ VOID by preregistered gates ([FINDINGS F14/F16](docs/FINDINGS.md)); probe battery mass-blind under assumed contact params |
 | Renderer robustness: MuJoCo vs Blender Cycles, same materials | ✅ F37: DEPENDENT ↑ — Cycles pixels carry far more friction/density (0.97–0.99 vs 0.51–0.63); gates pass |
 | Trained encoder on Cycles worlds | ✅ F38: material in z RISES (friction 0.42→0.86, density 0.02→0.82); held-out behavior gain falls to chance |
+| Interior holdout: is the behavior drop an edge effect? | ✅ F39: no — MJ_HIGHER; material-informed models fall below the train-mean baseline on interior objects |
 | Coupling-strength ladder: is the limit the world or the architecture? | 📋 preregistered, not run ([ABO_COUPLING.md](docs/ABO_COUPLING.md)); staged — cheap synthetic pilot gates the rest |
 
 ## Repository layout

@@ -3574,6 +3574,109 @@ Reproduce (Mac): `docs/CYCLES_TRAINED.md` §10, then
 python scripts/a3_verdicts.py --root runs/a3 --out runs/a3/verdicts.json
 ```
 
+### F39 — ⭐ Interior holdout (A4): the behaviour drop is not an extrapolation artefact — MJ_HIGHER (Δ −0.137, t −14.9); on interior objects every material-informed model predicts behaviour worse than the training mean (MuJoCo 0.63, Cycles 0.50, no-material ctrl 0.98)
+
+*(Registered. Sources:*
+- *Preregistration: `docs/HOLDOUT_KIND.md`, drafted and frozen 2026-12-19 on the owner's go ("draft and freeze"), freeze c5d7960, §6 SHA-256 `793f4422…a059897a`. PR #70.*
+- *Grader `scripts/a4_verdicts.py` was in the freeze commit, before any training on these worlds.*
+- *Runs: 50 MLX trainings at c5d7960 (pinned worktree), 09:39:30Z–12:46:33Z on AC. No failures.*
+- *Worlds: the four A3 worlds relabeled by `scripts/a4_relabel_world.py` with the standing interior box (471 train, 41 test).*
+- *No independent re-grade (Mac-only).)*
+
+**The question.** F38's Cycles-trained encoder held far more material in
+z, yet its held-out behaviour gain fell from 1.043 to 1.001 on the
+20-scene extrapolation corner. Two candidate mechanisms:
+- **M1, extrapolation:** material in z sends corner objects off the
+  training support. Prediction: on an interior holdout the gap closes.
+- **M2, a cost wherever the test objects lie.** Prediction: the gap
+  persists.
+
+A4 retrains both arms on the same images, relabeled so that the interior
+box (normalized friction 0.55–0.80, restitution 0.55–0.80) is held out.
+
+**Gates.**
+
+| gate | result |
+|---|---|
+| G1 health | all 50 runs PR ≥ 8 and finite (lowest final PR 34.0) |
+| G2 ctrl | every ctrl run < 0.10 on friction and log density |
+| G3 (reported) | passes: T-cy 0.847 / 0.782 against T-mj. But T-mj's means (−3.50, −12.6) come from **one pathological seed**, s14 (−77.7 nested, −64.2 fixed α, an extreme z outlier). The other 19 average 0.409 / 0.001 (median 0.407 / 0.018), matching A3. s14's gain (0.662) is unremarkable. |
+
+**H1: MJ_HIGHER.**
+
+| arm (20 or 5 seeds) | held-out gain on 41 interior scenes |
+|---|---|
+| T-mj (MuJoCo, loud) | 0.634 ± 0.020 |
+| T-cy (Cycles, loud) | **0.497 ± 0.036** |
+| C-mj (ctrl) | 0.981 ± 0.006 |
+| C-cy (ctrl) | 0.982 ± 0.007 |
+
+Δ = −0.137 and t = −14.9 (df 30, SE 0.009). That is 3.3 times A3's gap,
+in the same direction. **The A3 gap does not close.**
+
+**Apparatus check (post hoc, labelled).** Gains below 1 everywhere called
+for ruling out the relabel pipeline itself.
+- The A3 loud world was rebuilt through the same tool with its own
+  extrapolation labels, and seed 0 was trained at c5d7960.
+- Friction, log density, gain (1.0475) and PR are **bit-identical** to
+  A3's seed 0.
+- So symlinking and rewriting labels change nothing. The sub-1 gains
+  belong to the interior split.
+
+**Predictions (§6).**
+
+| prediction | outcome |
+|---|---|
+| P1: G1 passes, 90 % | **TRUE** |
+| P2: H1 not MJ_HIGHER (gap closes), 60 % | **FALSE**: MJ_HIGHER (the 40 % side) |
+| P3: T-cy beats C-cy by more than 0.02, 35 % | **FALSE**: T-cy is 0.485 *below* C-cy |
+| P4: G3 passes, 90 % | **TRUE**, nominally (s14 disclosed above) |
+
+**What this shows (§7, MJ_HIGHER branch, frozen).**
+- **The drop is not an extrapolation artefact.** M1 is refuted as the
+  explanation of F38's behaviour result.
+- **Encoding more material costs held-out behaviour prediction for
+  interior objects too,** surrounded by training data.
+
+**Post hoc (not registered; mechanism not measured).**
+- **The three arms are ordered by how much material z holds.**
+
+  | arm | material in z | held-out gain |
+  |---|---|---|
+  | ctrl | none | 0.98 (about the train mean) |
+  | MuJoCo | friction 0.41, density ≈ 0 | 0.63 |
+  | Cycles | friction 0.85, density 0.78 | 0.50 |
+
+  The more material z carries, the further below the train mean the
+  model's interior predictions fall.
+- **This narrows M2 as worded.** On the ctrl worlds z also spends capacity
+  on appearance (colours drawn independently of physics), yet those
+  models stay near the mean. So spending capacity on appearance alone
+  does not produce sub-mean predictions. What does is appearance that
+  *carries physics*.
+- **A candidate M3 (untested):** the behaviour head learns to use material
+  features from 471 training scenes, and its learned material → behaviour
+  map generalises badly away from them. That happens at the extrapolation
+  corner and inside the interior hole.
+- **How this fits earlier findings.** F18 found the trained gain was
+  shape-driven, not essence-driven. F39 suggests the head *does* use
+  essence when it can, and that doing so hurts out of sample at this data
+  scale.
+- **Possible next tests,** each its own preregistration:
+  - more scenes (the open F30 data-scaling question);
+  - a regularised or essence-blind head;
+  - an interior holdout that leaves the friction–restitution hole filled.
+
+**What it does not show.**
+- **Unity or coherence:** not measured.
+- **Scale:** 41 test scenes, shared across seeds; one architecture (P0);
+  50 epochs; 128 px box scenes.
+- **The baseline.** The gain is relative to the train mean, which is a
+  strong baseline for interior objects. The ranking of arms, not the
+  sub-1 level alone, carries the result.
+
+Reproduce (Mac): `docs/HOLDOUT_KIND.md` §9.
+
 ---
 
 ## 4. Next steps — the gap is NOT intrinsic; the fork is resolved
