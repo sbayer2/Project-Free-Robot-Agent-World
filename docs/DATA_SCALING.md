@@ -1,6 +1,17 @@
 # A5 — Does more labelled data cure the material penalty on behaviour?
 
-*Status: DRAFT 1, 2026-12-19, Mac session.*
+**Status: FROZEN preregistration, 2026-12-19, on the owner's go ("both
+renderers, draft and freeze").** Draft 1 is the parent commit; nothing in
+§3–§6 changed at the freeze. The session is Mac-only, and the owner added
+no odds.
+
+**§6 is hashed.** Its SHA-256 covers the bytes from the `## 6.` heading line
+up to the `## 7.` heading:
+
+    awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/DATA_SCALING.md | shasum -a 256
+      76293eb1fed5658ee71fdcc207f3edfdef0073c255bb382d86d3701c37790425
+
+The autopilot runs from a worktree pinned at this freeze commit.
 
 ## 1. Why this, why now
 
