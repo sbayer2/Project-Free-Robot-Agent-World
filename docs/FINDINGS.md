@@ -3453,6 +3453,8 @@ python scripts/a2_verdicts.py --readouts runs/a2/perview_b8_log.json runs/a2/per
 
 ### F38 — ⭐ Trained on Cycles pixels, today's encoder keeps the material: friction in z 0.421 → 0.864 and log density 0.020 → 0.822 (both RISES, every seed separated); held-out behaviour gain falls to chance (1.043 → 1.001)
 
+*(Correction, 2026-12-20, see F40: H3's behaviour readout was taken at 50 epochs, which is under-trained for this route. At 200 epochs the Cycles-trained model reaches held-out gain 5.4–6.1 on the interior split. H1, H2 and the gates stand.)*
+
 *(Registered. Sources:*
 - *Preregistration: `docs/CYCLES_TRAINED.md` (A3), frozen at ba51f4e (2026-12-18T19:07Z) on the owner's go, §6 SHA-256 `aa41e233…8a25e42`. PRs #66 (O1, O2), #67 (freeze) and #68 (grader). The F-number was assigned by the Mac session under the owner's standing authorization.*
 - *Runs: 50 MLX trainings at the frozen code (pinned worktree), `runs/a3/run_all.sh` (gitignored), 19:07:34Z–22:15:32Z on AC. No failures.*
@@ -3576,6 +3578,8 @@ python scripts/a3_verdicts.py --root runs/a3 --out runs/a3/verdicts.json
 
 ### F39 — ⭐ Interior holdout (A4): the behaviour drop is not an extrapolation artefact — MJ_HIGHER (Δ −0.137, t −14.9); on interior objects every material-informed model predicts behaviour worse than the training mean (MuJoCo 0.63, Cycles 0.50, no-material ctrl 0.98)
 
+*(Correction, 2026-12-20, see F40: the registered MJ_HIGHER stands as measured at 50 epochs, but the post-hoc M3 mechanism is withdrawn. The penalty is an under-training transient, and Cycles-trained models escape to gain 5.4–6.6 with more training steps.)*
+
 *(Registered. Sources:*
 - *Preregistration: `docs/HOLDOUT_KIND.md`, drafted and frozen 2026-12-19 on the owner's go ("draft and freeze"), freeze c5d7960, §6 SHA-256 `793f4422…a059897a`. PR #70.*
 - *Grader `scripts/a4_verdicts.py` was in the freeze commit, before any training on these worlds.*
@@ -3676,6 +3680,114 @@ for ruling out the relabel pipeline itself.
   sub-1 level alone, carries the result.
 
 Reproduce (Mac): `docs/HOLDOUT_KIND.md` §9.
+
+### F40 — ⭐ With Cycles pixels and enough training, material in z drives held-out behaviour: gain 6.60 (1876 scenes, 50 epochs) and 5.4–6.1 (471 scenes, 200 epochs), against 1.0 for shape-only and ≤ 0.81 for MuJoCo; the registered "data scaling" RISES is mostly a training-budget effect, and F38/F39's behaviour penalty was under-training
+
+*(Registered part: `docs/DATA_SCALING.md` (A5), frozen at f9fb14f on the owner's go, §6 SHA-256 `76293eb1…`, PR #72. Deviation 1: G-render was re-scored on pixels, because PNG metadata differs.*
+- *Autopilot `scripts/a5_autopilot.sh`: 2026-12-19T16:44:57Z to 2026-12-20T01:26:05Z, unattended, 0 failures.*
+- *Graded by `scripts/a5_verdicts.py` (frozen).*
+
+*Exploratory part, post hoc and not registered: `runs/a5_explore` (local), at the same pinned code. It covers 8 trainings at 200 epochs and the oracle fits below. Mac-only; no independent re-grade.)*
+
+#### Registered result
+
+**Gates.**
+- G1, G2 and G-render pass (G-render 16 / 16 pixel-identical).
+- G3 passes: medians separate at every level.
+- The reuse check is bit-identical, so L1 is A4's seeds 0–9.
+
+| cell (10 seeds; ctrl 5) | train scenes | held-out gain, 41 interior scenes |
+|---|---|---|
+| Cycles L1 / L2 / L3 | 471 / 935 / 1876 | 0.49 ± 0.02 / **2.20 ± 2.16** / **6.60 ± 0.35** |
+| MuJoCo L1 / L2 / L3 | 471 / 935 / 1876 | 0.63 ± 0.02 / 0.73 ± 0.01 / 0.74 ± 0.02 |
+| ctrl L3 (MuJoCo, no material) | 1876 | 1.01 ± 0.00 |
+
+- **H1 (Cycles): RISES,** Δ +6.11, t +55.9.
+- **H2 (MuJoCo): RISES,** Δ +0.11, t +11.4.
+- **H3, the gap (Cycles − MuJoCo):** −0.14 at L1, +1.47 at L2, +5.86 at L3.
+- **Per seed:** at L2, 4 of 10 Cycles seeds escape (2.2–5.4) and 6 stay near 0.6. At L3 all 10 escape (5.8–6.9). It is a transition, not a smooth climb.
+- **Material in z rises with level,** medians L1 → L3:
+  - Cycles: friction 0.85 → 0.94, log density 0.80 → 0.92;
+  - MuJoCo: friction 0.43 → 0.54, log density 0.01 → 0.09.
+
+| prediction (§6) | outcome |
+|---|---|
+| P1: G1 passes, 90 % | **TRUE** |
+| P2: H1 RISES, 50 % | **TRUE** |
+| P3: H2 RISES, 40 % | **TRUE** (+0.11) |
+| P4: Cycles L3 gain above ctrl L3, 15 % | **TRUE**: 6.60 vs 1.01 |
+| P5: the gap narrows, 60 % | **TRUE**: it reverses sign |
+
+#### Audit of the 6.6 (post hoc)
+
+- **No leakage.** No test scene's physics duplicates a training scene's
+  (0 of 41).
+- **It is below the ceiling.** An oracle on the true normalized physics
+  values, fit on the same split and targets, reaches 11.1 (cubic ridge)
+  and 6.8–9.4 (k-NN) at L1, and 11.8 and 6.9–8.7 at L3. Cycles L3 sits at
+  about 56 % of the cubic oracle.
+- **The information was learnable at 471 scenes;** the oracle needs no
+  more.
+- **Behaviour here is friction × restitution.** The cubic oracle reaches
+  1.00 from density alone, 2.05 from friction alone, 0.74 from
+  restitution alone, and **11.2 from friction and restitution together.**
+- **This explains MuJoCo's ceiling.** Its z has restitution, but friction
+  only around 0.4–0.5, and the behaviour depends on the product.
+
+#### The confound (disclosed in §3), tested post hoc
+
+Epochs were fixed at 50, so L3 also had about 4× the gradient steps of
+L1. Retraining at L1 for 200 epochs gives L3's step count with a quarter
+of the data:
+
+| 471 scenes, 200 epochs | held-out gain | friction / log density in z |
+|---|---|---|
+| Cycles, seeds 0–2 | 5.44 / 5.55 / 6.06 | 0.91–0.93 / 0.86–0.90 |
+| MuJoCo, seeds 0–2 | 0.76 / 0.75 / 0.81 | 0.40 / 0.26 / −0.02 |
+| ctrl, seeds 0–1 | 1.00 / 1.00 | ≈ 0 |
+
+- **The escape is mostly training budget, not data.** Cycles at 471
+  scenes and 200 epochs (mean 5.68) recovers most of L3's 6.60. Data
+  adds about 0.9 on top. The registered verdict stands as graded, but its
+  reading as "data scaling" is largely confounded.
+- **The renderer is necessary.** MuJoCo never escapes, at any level or
+  budget tried. Its friction in z even *decays* with longer training
+  (seed 2: −0.02).
+- **The ctrl stays at the mean,** so the gain is material, not shape.
+
+#### What this corrects
+
+- **F38's H3 (gain 1.043 → 1.001) and F39's behaviour result** were
+  measured at 50 epochs, which is now shown to be under-trained for this
+  route. F39's post-hoc "M3" read the penalty as a generalisation failure
+  of material features. The better-supported reading is an
+  **under-training transient**: before the escape, the head's use of
+  material is worse than ignoring it; after, it is far better. F39's
+  registered verdict (MJ_HIGHER at 50 epochs) stands as measured. Its
+  post-hoc mechanism is withdrawn.
+- **F21's "render fidelity is not the barrier"** tested MuJoCo-side
+  levers (noise, 256 px oblique lighting) at 50 epochs, not a path tracer
+  or a larger budget. On these worlds, renderer and budget *together*
+  were the barrier. F21 stands for its own levers; its headline sentence
+  needs this qualifier.
+- **F31's "budget-limited at 50 epochs" flag** is borne out.
+
+#### What it does not show
+
+- **The budget result is exploratory:** 3 + 3 + 2 seeds, post hoc. A
+  registered, budget-controlled replication is the next step.
+- **The extrapolation corner (F38's split) has not been retested** at 200
+  epochs.
+- **Not coherence or unity.** F26–F29's metrics were not run. This is a
+  predictive result: appearance-derived z carries the essence that
+  predicts behaviour.
+- **Scope:** 41 test scenes shared across seeds; one architecture (P0);
+  box scenes; 128 px; one world class with appearance coupled at gain 8.
+
+Reproduce (Mac): `docs/DATA_SCALING.md` §9 for the registered part. The
+exploratory part is the same trainer with `--epochs 200` on
+`data/pm_a5_loud{,_cyR1}_L1` and `data/pm_f31fix_ctrl_cam_int`, seeds as
+listed, then `crossview_measure`.
 
 ---
 
