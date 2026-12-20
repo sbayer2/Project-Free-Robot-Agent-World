@@ -142,7 +142,8 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 > the trained model scores 1.41×, against a fair ceiling of 2.31×. It extracts
 > roughly **8% of the reachable material signal**. Making the material more
 > available (less noise) and more legible (256 px, oblique lighting) moves that
-> number by ~0. **Render fidelity is not the barrier.** The negative is reported
+> number by ~0. **Render fidelity is not the barrier** — *for those MuJoCo-side
+> levers at 50 epochs; F40 shows a path tracer plus a larger budget is.* The negative is reported
 > at equal prominence with the positive — see
 > [`docs/FINDINGS.md`](docs/FINDINGS.md) and
 > [`artifacts/RETROSPECTIVE.md`](artifacts/RETROSPECTIVE.md).
@@ -183,6 +184,16 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 > looks carry no physics stay at the guess (0.98). At this data scale, letting
 > the behavior head see material hurts generalization
 > ([FINDINGS F39](docs/FINDINGS.md), [`docs/HOLDOUT_KIND.md`](docs/HOLDOUT_KIND.md)).
+>
+> **Then it opened (F40, 2026-12-20).** Train longer and the penalty flips.
+> With path-traced (Cycles) pixels, the same model predicts held-out
+> behavior **5–7× better than a constant guess** (gain 6.6 with 1,876 scenes,
+> 5.4–6.1 with 471 scenes at 4× the training steps). A no-physics control
+> stays at 1.0, and MuJoCo-rendered training never gets above 0.81. The
+> F38/F39 penalty was under-training. The barrier was the renderer *and*
+> the training budget, together. The budget part is exploratory, and a
+> registered replication is next ([FINDINGS F40](docs/FINDINGS.md),
+> [`docs/DATA_SCALING.md`](docs/DATA_SCALING.md)).
 
 | Part | State |
 |---|---|
@@ -206,6 +217,7 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 | Renderer robustness: MuJoCo vs Blender Cycles, same materials | ✅ F37: DEPENDENT ↑ — Cycles pixels carry far more friction/density (0.97–0.99 vs 0.51–0.63); gates pass |
 | Trained encoder on Cycles worlds | ✅ F38: material in z RISES (friction 0.42→0.86, density 0.02→0.82); held-out behavior gain falls to chance |
 | Interior holdout: is the behavior drop an edge effect? | ✅ F39: no — MJ_HIGHER; material-informed models fall below the train-mean baseline on interior objects |
+| Labelled-data scaling + training budget | ✅ F40: Cycles-trained behavior gain 0.49 → 6.60; budget (not data) does most of it; MuJoCo ≤ 0.81, ctrl 1.0 |
 | Coupling-strength ladder: is the limit the world or the architecture? | 📋 preregistered, not run ([ABO_COUPLING.md](docs/ABO_COUPLING.md)); staged — cheap synthetic pilot gates the rest |
 
 ## Repository layout
