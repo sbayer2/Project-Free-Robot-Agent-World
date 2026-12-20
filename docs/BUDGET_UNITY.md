@@ -1,6 +1,17 @@
 # A6 — Budget or data, and is it one essence? (registered replication of F40 + unity re-test)
 
-*Status: DRAFT 1, 2026-12-20, Mac session, on the owner's design.*
+**Status: FROZEN preregistration, 2026-12-20, on the owner's go ("full plan,
+draft and freeze").** Draft 1 is the parent commit; nothing in §3–§6 changed at
+the freeze. The owner added no odds. **The run starts only on the owner's
+separate "go".**
+
+**§6 is hashed.** Its SHA-256 covers the bytes from the `## 6.` heading line up to
+the `## 7.` heading:
+
+    awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/BUDGET_UNITY.md | shasum -a 256
+      a461bd9a43d4de91554cd95b4f1e468eb745a3845baaf10577c276fab04915aa
+
+The autopilot runs from a worktree pinned at this freeze commit.
 
 ## 1. Why this, why now
 
