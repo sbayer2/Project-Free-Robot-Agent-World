@@ -86,6 +86,97 @@ and is that genuinely *one* understanding, or two outputs glued together?
 It runs on Apple-silicon (MLX/Metal), with training data anyone can generate
 using free tools (MuJoCo, optionally Blender) — no industrial GPU cluster.
 
+## The baseball intuition (how to read the numbers)
+
+The owner's analogy, worked out with the Mac session in December 2026. It
+makes the training numbers in [`docs/FINDINGS.md`](docs/FINDINGS.md) readable
+without the jargon.
+
+Think of the model as **a batter who can't strike out and never tires**. It
+learns to hit by facing a pitching machine.
+
+| In the experiment | In baseball |
+|---|---|
+| the model | the batter |
+| one scene (one training example) | one pitch |
+| the training set (471, 935 or 1,876 scenes) | the bucket of pitches in the machine |
+| one **epoch** | one practice session: every pitch in the bucket once, in shuffled order |
+| 10 **seeds** | 10 cloned batters, each with slightly different starting habits (initial weights) and a different shuffle order |
+| the held-out test (e.g. A4/A5's 41 interior scenes) | pitches from the middle of the range that the batter never saw in practice |
+| held-out **gain** | how much better than an eyes-closed batter who always swings at the average spot. 1.0 = no better; 6.6 = errors about 1/6.6 as large |
+| **escaped** (gain ≥ 1.5) | the batter clearly beats blind guessing |
+| Blender Cycles renders | a clear view of the ball's spin |
+| MuJoCo renders | the same pitch through a foggy window |
+| the no-material **ctrl** world | a pitcher whose grip has nothing to do with the spin |
+
+**What the batters did (F38–F40, 50 sessions unless stated; gain on the
+held-out pitches):**
+
+| practice | clear view (Cycles) | foggy window (MuJoCo) | ctrl |
+|---|---|---|---|
+| 471 pitches | 0.50 | 0.63 | 0.98 |
+| 935 pitches | 2.20 (4 of 10 clones escape) | 0.73 | — |
+| 1,876 pitches | **6.60** (all 10 escape) | 0.74 | 1.01 |
+| 471 pitches, **200 sessions** (exploratory, 3 clones) | 5.4–6.1 | 0.75–0.81 | 1.00 |
+
+- **Halfway through learning looks worse than not trying.** At first, the
+  clear-view batter scored *below* blind guessing. Reading the spin wasn't
+  hurting him; he hadn't finished learning to use it.
+- **Practice length did most of the work.** The small bucket with 200
+  sessions came close to the big bucket.
+- **The fog is a hard limit.** The foggy-window batter never escaped. He can
+  read how bouncy the ball is, but not its grip, and the swing depends on
+  both together.
+
+**Why A6 ([`docs/BUDGET_UNITY.md`](docs/BUDGET_UNITY.md), frozen
+2026-12-20):**
+- **Practice against bucket size, properly.** Ten fresh clones per camp in a
+  2 × 2 of bucket size and session count, including the fair fight of
+  471 × 200 against 1,876 × 50.
+- **One understanding or two skills?** This is the project's real question,
+  now asked of batters who can see the spin:
+  - **Specialists against an all-rounder (F29).** Does the all-rounder adapt
+    better to a brand-new pitcher?
+  - **The nudge test (F28).** Nudge the batter's sense of "more spin". Do his
+    description and his swing move together?
+  - Both found nothing months ago, but only ever on foggy-window batters.
+
+### Definitions
+
+- **Scene:** one object (a shape made of a sampled material), photographed
+  from 16 cameras and acted on by the probes. One training example.
+- **Probes:** drop it, tilt it on a ramp, push it. The behaviour target is 21
+  numbers: 3 probes × 7 outcome fields (`probes.py`).
+- **Essence:** the hidden material, i.e. density, friction and restitution
+  (`materials.py`).
+- **Latent (`z`):** the model's compact internal summary of a scene. The
+  render head and the behaviour head both read from it.
+- **Render head / behaviour head:** the parts that turn `z` into a picture,
+  or into predicted behaviour.
+- **Epoch:** one full pass through the training set.
+- **Seed:** the random starting point (initial weights and data order).
+  Every result is reported over several seeds; a single seed is a smoke test.
+- **Held-out gain:** MSE of always predicting the training mean ÷ MSE of the
+  model, on scenes not trained on (`heldout_gain` in
+  `models/train_torch.py`). 1.0 means no better than the mean.
+- **Escaped:** held-out gain ≥ 1.5 (F29's kill-switch value, reused in A6).
+- **Interior / extrapolation holdout:** the test scenes come from the middle
+  of the material range (A4/A5) or its heavy-and-bouncy corner (the default,
+  `splits.py`).
+- **ctrl world:** appearance is drawn independently of the physics, so
+  pictures carry no material. It is the shape-only reference.
+- **Cycles / MuJoCo:** the two renderers. MuJoCo is the simulator's simple
+  rasteriser; Cycles is Blender's path tracer, run on A2's frozen rig
+  (F37).
+- **Joint / disjoint (F29):** one model trained on both picture and behaviour,
+  against separately trained render-only and behaviour-only models.
+- **Directional coherence (F28):** nudge `z` along a material direction and
+  check whether the look and the behaviour change together.
+- **PR (participation ratio):** how many dimensions of `z` are actually in
+  use. A collapsed model has a low PR (F10).
+- **Preregistration / freeze:** predictions and pass/fail rules are written
+  and fingerprinted (§6 sha256) before any result exists.
+
 ## Why it has value
 
 - It's a **runnable, honest, small-scale probe** of the central question behind
