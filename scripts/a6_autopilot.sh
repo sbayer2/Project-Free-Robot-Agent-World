@@ -85,6 +85,7 @@ for S in $(seq 10 19); do
   train P1876e50_s$S pm_a5_loud_cyR1_L3 $S 50
   train M471e200_s$S pm_a5_loud_L1 $S 200
   train P1876e200_s$S pm_a5_loud_cyR1_L3 $S 200
+  train M1876e200_s$S pm_a5_loud_L3 $S 200
 done
 for S in $(seq 10 14); do train C471e200_s$S pm_f31fix_ctrl_cam_cyR1_int $S 200; done
 # 4. unity ladder (Cycles, default split, 200 epochs): joint, behaviour-only, render-only
@@ -103,6 +104,7 @@ measure P471e200 pm_a5_loud_cyR1_L1 "$R/P471e200_s*(/)"
 measure P1876e50 pm_a5_loud_cyR1_L3 "$R/P1876e50_s*(/)"
 measure P1876e200 pm_a5_loud_cyR1_L3 "$R/P1876e200_s*(/)"
 measure M471e200 pm_a5_loud_L1 "$R/M471e200_s*(/)"
+measure M1876e200 pm_a5_loud_L3 "$R/M1876e200_s*(/)"
 measure C471e200 pm_f31fix_ctrl_cam_cyR1_int "$R/C471e200_s*(/)"
 for A in ctrl base g2 loud; do for K in U B R; do
   [[ $K == U ]] && G="$R/U-${A}_s*(/)" || G="$R/${K}-${A}_p*(/)"

@@ -9,9 +9,18 @@ separate "go".**
 the `## 7.` heading:
 
     awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/BUDGET_UNITY.md | shasum -a 256
-      a461bd9a43d4de91554cd95b4f1e468eb745a3845baaf10577c276fab04915aa
+      a461bd9a43d4de91554cd95b4f1e468eb745a3845baaf10577c276fab04915aa   (original freeze; superseded by Amendment 1 below)
 
 The autopilot runs from a worktree pinned at this freeze commit.
+
+**Amendment 1 (2026-12-21, before any A6 training; owner's request: "add the
+MuJoCo 1876×200 cell, re-freeze, then go").** One cell is added: M1876e200, MuJoCo
+pixels at 1876 scenes × 200 epochs, 10 seeds. It gives MuJoCo both data *and*
+budget at once, the strongest test of whether MuJoCo's pictures carry enough of
+the essence. Two hypotheses (H6, H7), two predictions (P11, P12) and one §7 reading
+are added. Nothing else in §3–§6 changed. No A6 run had started.
+- §6 SHA-256 at the original freeze (87a26b1): `a461bd9a43d4de91554cd95b4f1e468eb745a3845baaf10577c276fab04915aa`
+- **§6 SHA-256 after Amendment 1 (this re-freeze): `06666fb96837e4d321b0ce8407d4ce2d92cbefec7b81fcd5fb7eb7e54ab1773f`**
 
 ## 1. Why this, why now
 
@@ -77,6 +86,7 @@ with CPU-encoded readouts.
 | P1876e50 | `pm_a5_loud_cyR1_L3` | 1876 | 50 |
 | P1876e200 | `pm_a5_loud_cyR1_L3` | 1876 | 200 |
 | M471e200 | `pm_a5_loud_L1` (MuJoCo) | 471 | 200 |
+| M1876e200 | `pm_a5_loud_L3` (MuJoCo) | 1876 | 200 (Amendment 1) |
 | C471e200 | `pm_f31fix_ctrl_cam_cyR1_int` (no material) | 471 | 200 (seeds 10–14) |
 
 The **equal-steps pair** is P471e200 against P1876e50: both take about
@@ -104,7 +114,7 @@ U-loud is the Cycles side. Mext (`pm_f31fix_loud_cam`, MuJoCo, seeds 10–14)
 is the MuJoCo side. It is queued last. If the run stops before it finishes,
 its absence is reported and nothing is substituted.
 
-**Budget.** About 98 trainings, about 32 h, plus about 1.5 h of Cycles
+**Budget.** About 108 trainings, about 28–32 h (A5's log puts a 1876-scene run at about 10 min per 50 epochs), plus about 1.5 h of Cycles
 rendering (24,576 + 8,192 images), all unattended via
 `scripts/a6_autopilot.sh`. The autopilot is restartable and training waits
 for AC.
@@ -151,6 +161,8 @@ Welch t throughout.
 | H3 equal steps | P471e200 − P1876e50. FALLS = data beats budget at equal steps; RISES = budget beats data |
 | H4 data at 50 epochs | P1876e50 − P471e50. F40's H1, with fresh seeds |
 | H5 renderer | P471e200 − M471e200 |
+| H6 MuJoCo, data at 200 epochs (Amendment 1) | M1876e200 − M471e200 |
+| H7 renderer at 1876 × 200 (Amendment 1) | P1876e200 − M1876e200 |
 
 - **The gain spread is now large.** F40's sds run to 0.35, so NULL (|Δ| < 0.02)
   is practically unreachable, and INCONCLUSIVE is the "no detectable
@@ -212,6 +224,10 @@ constant, gate and band is theirs, including:
   - The H0 kill switch passes: 55 %. Behaviour-only students must also reach
     1.5 on F29's holdout.
   - Given H0, H2 POSITIVE 35 %, NULL 15 %, INCONCLUSIVE 30 %, NEGATIVE 20 %.
+- **P11 (Amendment 1). H6, MuJoCo data at 200 epochs, RISES: 35 %.** INCONCLUSIVE 50 %,
+  NULL 10 %, FALLS 5 %. M1876e200 escapes (gain ≥ 1.5) in at least 5 of 10 seeds:
+  15 %. Its mean gain stays below 1.0: 60 %.
+- **P12 (Amendment 1). H7, renderer at 1876 × 200, RISES: 92 %.**
 - **P10. Secondary corner: U-loud − Mext RISES: 70 %.** U-loud's mean gain on
   the corner ≥ 2.0: 50 %. The cubic oracle on the corner reaches 16.6, but
   15-NN only 2.1. Whether P0 extrapolates like the cubic is open.
@@ -223,6 +239,10 @@ constant, gate and band is theirs, including:
 - **H3 FALLS.** At equal steps, more data helps: data matters beyond steps.
 - **H4 does not RISE.** F40's registered H1 fails to replicate on fresh seeds,
   and the correction is issued at F40 with equal prominence.
+- **M1876e200 escapes (Amendment 1).** MuJoCo's pictures carry enough of the
+  essence once data and budget are both large. F40's "the renderer is necessary"
+  is corrected to "MuJoCo needs more of both", with equal prominence at F40.
+  If it stays stuck, the renderer gap survives its strongest test at this scale.
 - **F28 H2 CONTENT** (with H1 CLEAN, not VOID). F28's "directional coherence
   is zero" was regime-specific, and the walk-back is committed at F28 with
   equal prominence. **NULL** extends F28's zero to the regime where material

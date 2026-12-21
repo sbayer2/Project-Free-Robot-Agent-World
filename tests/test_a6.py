@@ -19,6 +19,7 @@ def rep(gain, n=10, fr=0.85, pr=30.0):
 def reps(**over):
     base = {"P471e50": rep(0.5), "P471e200": rep(5.7), "P1876e50": rep(6.6),
             "P1876e200": rep(7.0), "M471e200": rep(0.77, fr=0.3),
+            "M1876e200": rep(0.78, fr=0.3),
             "C471e200": rep(1.0, n=5, fr=-0.01)}
     base.update(over)
     return base
