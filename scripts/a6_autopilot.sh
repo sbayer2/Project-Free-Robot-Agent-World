@@ -13,7 +13,13 @@ export PYTHONPATH=$C/src
 cd $P
 mkdir -p $R
 log() { echo "$(date -u +%T) $*" >> $R/progress.log; }
-on_ac() { until pmset -g batt | head -1 | grep -q "AC Power"; do log "waiting for AC"; sleep 120; done; }
+MIN_BATT=${A6_MIN_BATT:-25}   # on battery, start new work only at or above this percent
+batt_ok() { local b=$(pmset -g batt); [[ $b == *"AC Power"* ]] && return 0
+  local pct=$(echo "$b" | grep -Eo '[0-9]+%' | head -1 | tr -d %); (( ${pct:-0} >= MIN_BATT )); }
+on_ac() { until batt_ok; do log "waiting: battery below ${MIN_BATT}% and unplugged"; sleep 120; done; }
+# mid-run pause: power_watchdog.sh freezes running work below MIN_BATT and resumes it on AC
+[[ -n $(pgrep -f power_watchdog.sh) ]] || nohup $C/scripts/power_watchdog.sh $R/progress.log $MIN_BATT \
+    > $R/watchdog.out 2>&1 &
 echo "autopilot code $(git -C $C rev-parse HEAD) start $(date -u +%FT%TZ) $(pmset -g batt | head -1)" >> $R/PROVENANCE.txt
 
 # 1. G-render: re-render 16 of A5's reused loud images; decoded pixels must match exactly
