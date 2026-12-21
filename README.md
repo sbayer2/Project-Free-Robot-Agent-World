@@ -90,9 +90,8 @@ using free tools (MuJoCo, optionally Blender) — no industrial GPU cluster.
 
 ## The baseball intuition (how to read the numbers)
 
-The owner's analogy, worked out with the Mac session in December 2026. It
-makes the training numbers in [`docs/FINDINGS.md`](docs/FINDINGS.md) readable
-without the jargon.
+This analogy makes the training numbers in
+[`docs/FINDINGS.md`](docs/FINDINGS.md) readable without the jargon.
 
 Think of the model as **a batter who can't strike out and never tires**. It
 learns to hit by facing a pitching machine.
