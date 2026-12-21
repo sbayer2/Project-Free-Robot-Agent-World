@@ -20,14 +20,17 @@ from a5_verdicts import classify  # noqa: E402
 from crossview_verdicts import welch  # noqa: E402
 
 ESCAPE = 1.5
-PRIMARY = ("P471e50", "P471e200", "P1876e50", "P1876e200", "M471e200", "C471e200")
+PRIMARY = ("P471e50", "P471e200", "P1876e50", "P1876e200", "M471e200", "M1876e200",
+           "C471e200")
 UNITY = tuple(f"{k}-{a}" for k in ("U", "B", "R") for a in ("ctrl", "base", "g2", "loud"))
 SECONDARY = ("Mext",)
 HYP = (("H1 budget at 471 scenes", "P471e200", "P471e50"),
        ("H2 data at 200 epochs", "P1876e200", "P471e200"),
        ("H3 equal steps (471x200 minus 1876x50)", "P471e200", "P1876e50"),
        ("H4 data at 50 epochs (F40 H1, fresh seeds)", "P1876e50", "P471e50"),
-       ("H5 renderer at 471x200 (Cycles minus MuJoCo)", "P471e200", "M471e200"))
+       ("H5 renderer at 471x200 (Cycles minus MuJoCo)", "P471e200", "M471e200"),
+       ("H6 MuJoCo data at 200 epochs (Amendment 1)", "M1876e200", "M471e200"),
+       ("H7 renderer at 1876x200 (Amendment 1)", "P1876e200", "M1876e200"))
 CTRL = ("C471e200", "U-ctrl")
 
 
