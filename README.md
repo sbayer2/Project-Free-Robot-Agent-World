@@ -1,4 +1,6 @@
-# pseudo-marble
+# Batting Practice
+
+*(Formerly **pseudo-marble**. The Python package and commands keep the old name, `pseudomarble`.)*
 
 > A small, runnable experiment about giving machines a piece of the **physical
 > common sense** humans build over a lifetime: understanding an object well
@@ -32,7 +34,7 @@ child, teenager, adult. That long, embodied curriculum is the advantage we have
 over machines, and it's exactly what these systems are missing.
 
 **Marble and Marble-like systems are early attempts to put that physical
-understanding inside a model.** pseudo-marble is a tiny version of the same idea,
+understanding inside a model.** Batting Practice is a tiny version of the same idea,
 small enough to run and study on commodity hardware.
 
 ## A simple way to picture it
@@ -61,11 +63,11 @@ map of this landscape. It sorts these systems by what they output:
   inverse of the renderer"* — which is exactly the inversion described above.
 
 Her bet is that these are three views of one underlying understanding.
-**pseudo-marble focuses on the renderer↔simulator link**: can a single model
+**Batting Practice focuses on the renderer↔simulator link**: can a single model
 understand a thing well enough to produce both how it looks *and* how it behaves —
 and is that genuinely *one* understanding, or two outputs glued together?
 
-## What pseudo-marble actually does
+## What Batting Practice actually does
 
 1. Takes a simple scene — a **shape** (cube, cylinder, …) made of a **material**.
    Materials aren't a short menu; they're sampled along a continuous range, so a
