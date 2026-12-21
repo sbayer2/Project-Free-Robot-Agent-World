@@ -22,6 +22,13 @@ are added. Nothing else in §3–§6 changed. No A6 run had started.
 - §6 SHA-256 at the original freeze (87a26b1): `a461bd9a43d4de91554cd95b4f1e468eb745a3845baaf10577c276fab04915aa`
 - **§6 SHA-256 after Amendment 1 (this re-freeze): `06666fb96837e4d321b0ce8407d4ce2d92cbefec7b81fcd5fb7eb7e54ab1773f`**
 
+**Run note 1 (2026-12-21, apparatus only; §3–§6 untouched).** Owner's request: on
+battery, keep working until the charge drops below 25 %, then pause. The autopilot
+now starts new work on battery only at ≥ 25 %, and `scripts/power_watchdog.sh`
+freezes in-flight work (SIGSTOP) below 25 % unplugged and resumes it (SIGCONT) on
+AC. The autopilot was restarted at a training boundary, and no finished run was
+redone.
+
 ## 1. Why this, why now
 
 F40 (A5) found that with Cycles pixels and enough training, P0's z drives held-out
