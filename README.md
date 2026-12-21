@@ -195,8 +195,15 @@ held-out pitches):**
   rule, not the examples. (`splits.py`)
 - **Maybe "glued together" works just as well** as one shared understanding. We
   said up front we'd report that if it happened, and largely it did — see the
-  headline below. The shared latent does learn a small, real coupling, but what
-  it actually uses is the object's *shape*, not its hidden material.
+  headline below. On the MuJoCo worlds at 50 epochs, the shared latent learns a
+  small, real coupling, but what it actually uses is the object's *shape*, not
+  its hidden material.
+  - **Since F40 (2026-12-20):** with Blender Cycles renders and a large enough
+    training budget, the material in `z` *does* drive held-out behaviour (gain
+    6.6 against about 1.0 for shape alone). MuJoCo renders never get there.
+  - That is a prediction result. Whether it is *one* shared understanding or
+    two skills glued together is still open: F28 and F29 found no unity, but
+    only on MuJoCo worlds. A6 re-tests it on Cycles worlds.
 
 The deeper background argument — Li's taxonomy, what Marble is and isn't, and how
 this project relates to it — lives in
