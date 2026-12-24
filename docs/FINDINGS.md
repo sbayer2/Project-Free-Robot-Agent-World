@@ -3885,6 +3885,37 @@ On the corner (F38's split, 200 epochs), U-loud (Cycles) scores 4.63 ± 0.70 wit
 
 Reproduce (Mac): `docs/BUDGET_UNITY.md` §9. Then `cat runs/a6/verdicts.txt runs/a6/unity/*.txt`. The exploratory F29 reading is `f29_verdicts.main()` with `TRAIN_GAIN_JOINT` set to the U-{arm} own-split gains.
 
+#### F41, development-set diagnosis (post hoc; A6's unity models used as a development set for A7)
+
+**EXPLORATORY.** This changes no A6 verdict. It records why the two unity gates
+failed and which fixes were tested, on A6's 38 unity checkpoints. The fixes go
+forward into A7 (`docs/UNITY_REFLIGHT.md`), which runs on fresh seeds.
+
+- **F29's retraining gate.** `f29_verdicts.TRAIN_GAIN_JOINT` holds F27b's MuJoCo
+  joint gains. It is a constant tied to an apparatus, not a rule. With A6's own
+  joint gains as the reference, every F29 gate passes (the exploratory reading
+  above).
+- **F28's probe gate: the cause is latent outliers, not "worlds without
+  physics".** This corrects the first reading above.
+  - In U-base_s10, one training scene sits **11.9 sd** out on a latent dimension
+    (the median scene's maximum is 1.0 sd).
+  - Dropping that one scene lifts the metallic probe from −1.15 to 0.37.
+    Dropping three lifts it to 0.72.
+
+  Candidate fixes, tested on all 38 models:
+
+  | probe | min R² (ctrl / base / g2 / loud) | all ≥ 0.25? |
+  |---|---|---|
+  | F28 as frozen (fixed α 1e-3) | −14.67 / −1.15 / 0.83 / 0.67 | no |
+  | nested α (frozen grid) | ctrl fixed, base still −1.17 | no |
+  | z clipped at ±5 sd, fixed α | −6.86 / 0.40 / 0.83 / 0.67 | no |
+  | **z clipped at ±5 sd + nested α** | **0.53 / 0.44 / 0.86 / 0.80** | **yes, 38 of 38** |
+
+- **F29's NULL band is unreachable at this gain scale.** At loud, the joint and
+  behaviour-only gains have sd 1.4–1.8. That gives an SE of about 1.1 for 3 + 3
+  pairs, so |advantage| < 0.05 can essentially never be shown. Under the verbatim
+  bars, a true zero reads INCONCLUSIVE.
+
 ---
 
 ## 4. Next steps — the gap is NOT intrinsic; the fork is resolved
