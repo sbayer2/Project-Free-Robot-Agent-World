@@ -1,9 +1,9 @@
 #!/bin/zsh
 # Pause running A6 work (SIGSTOP) when unplugged below a battery threshold; resume
 # (SIGCONT) when AC returns. Exits once the autopilot has ended and nothing is paused.
-# Usage: power_watchdog.sh <log-file> [min-percent, default 25]
-LOG=$1; MIN=${2:-25}; paused=0
-PAT='pseudomarble.models.train|Blender -b|crossview_measure.py|a6_unity.py'
+# Usage: power_watchdog.sh <log-file> [min-percent, default 25] [autopilot, default a6_autopilot.sh]
+LOG=$1; MIN=${2:-25}; AP=${3:-a6_autopilot.sh}; paused=0
+PAT='pseudomarble.models.train|Blender -b|crossview_measure.py|a6_unity.py|a7_unity.py'
 while :; do
   b=$(pmset -g batt)
   pct=$(echo "$b" | grep -Eo '[0-9]+%' | head -1 | tr -d %)
@@ -16,6 +16,6 @@ while :; do
     pkill -CONT -f "$PAT"; paused=0
     echo "$(date -u +%T) watchdog: resumed work on AC" >> $LOG
   fi
-  if (( ! paused )) && [[ -z $(pgrep -f a6_autopilot.sh) ]]; then exit 0; fi
+  if (( ! paused )) && [[ -z $(pgrep -f $AP) ]]; then exit 0; fi
   sleep 60
 done
