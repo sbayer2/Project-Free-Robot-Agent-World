@@ -3453,6 +3453,8 @@ python scripts/a2_verdicts.py --readouts runs/a2/perview_b8_log.json runs/a2/per
 
 ### F38 — ⭐ Trained on Cycles pixels, today's encoder keeps the material: friction in z 0.421 → 0.864 and log density 0.020 → 0.822 (both RISES, every seed separated); held-out behaviour gain falls to chance (1.043 → 1.001)
 
+*(Second note, 2026-12-24, see F41: at 200 epochs Cycles also escapes on this extrapolation corner. U-loud scores 4.63 against MuJoCo's 1.08.)*
+
 *(Correction, 2026-12-20, see F40: H3's behaviour readout was taken at 50 epochs, which is under-trained for this route. At 200 epochs the Cycles-trained model reaches held-out gain 5.4–6.1 on the interior split. H1, H2 and the gates stand.)*
 
 *(Registered. Sources:*
@@ -3683,6 +3685,8 @@ Reproduce (Mac): `docs/HOLDOUT_KIND.md` §9.
 
 ### F40 — ⭐ With Cycles pixels and enough training, material in z drives held-out behaviour: gain 6.60 (1876 scenes, 50 epochs) and 5.4–6.1 (471 scenes, 200 epochs), against 1.0 for shape-only and ≤ 0.81 for MuJoCo; the registered "data scaling" RISES is mostly a training-budget effect, and F38/F39's behaviour penalty was under-training
 
+*(Correction, 2026-12-24, see F41: registered with 10 fresh seeds, budget and data both matter. 471 × 200 gives 5.89, and 1876 × 200 gives 8.64 (data RISES at 200 epochs). Equal steps is INCONCLUSIVE. "Budget, not data, does most of it" overstated the exploratory 3 seeds. "The renderer is necessary" survives: MuJoCo at 1876 × 200 scores 0.657, 0 of 10 escape.)*
+
 *(Registered part: `docs/DATA_SCALING.md` (A5), frozen at f9fb14f on the owner's go, §6 SHA-256 `76293eb1…`, PR #72. Deviation 1: G-render was re-scored on pixels, because PNG metadata differs.*
 - *Autopilot `scripts/a5_autopilot.sh`: 2026-12-19T16:44:57Z to 2026-12-20T01:26:05Z, unattended, 0 failures.*
 - *Graded by `scripts/a5_verdicts.py` (frozen).*
@@ -3788,6 +3792,98 @@ Reproduce (Mac): `docs/DATA_SCALING.md` §9 for the registered part. The
 exploratory part is the same trainer with `--epochs 200` on
 `data/pm_a5_loud{,_cyR1}_L1` and `data/pm_f31fix_ctrl_cam_int`, seeds as
 listed, then `crossview_measure`.
+
+### F41 — ⭐ Budget and data both open the behaviour route on Cycles pixels (gain 0.50 → 5.89 → 8.64); MuJoCo pixels never do, not even at 4× data × 4× budget (0.66, 0 of 10 escape); unity still shows no signature: behaviour-only students learn the material and transfer as well as joint ones (F29, frozen: WITHHELD; F28, frozen: WITHHELD)
+
+*(Registered. Sources:*
+- *Preregistration: `docs/BUDGET_UNITY.md` (A6), frozen at 87a26b1. Amendment 1 (adds M1876e200, the owner's request, before any training) re-froze it at c905d23, §6 SHA-256 `06666fb9…3f`. PRs #74, #76 and #79 (run note 1: battery threshold, apparatus only).*
+- *Autopilot: `scripts/a6_autopilot.sh`, 2026-12-21T19:14Z to 2026-12-24T03:21Z. 108 trainings, 0 training failures.*
+- *Pauses: battery pauses 15:09–16:23Z (25 %) and 14:24–14:35Z (7 %, the owner lowered the threshold); a manual pause and a Mac restart (05:47Z on Dec 23). One interrupted run (C471e200_s11, epoch 148 of 200) was retrained. No finished run was redone.*
+- *Grading: `a6_verdicts.py` (A5's rule), with the frozen `f28_verdicts.py` and `f29_verdicts.py` byte-identical. Mac-only; no independent re-grade.)*
+
+**The question.**
+- **Primary:** separate training budget from data in F40's behaviour escape, with 10 fresh seeds per cell.
+- **Unity:** with essence now reaching the pixels, does F28's or F29's answer change?
+
+**Gates.**
+- G1 (PR ≥ 8, finite) passes in all 20 cells.
+- G2 (ctrl z < 0.10) passes.
+- G-render passes: 16 of 16 pixel-identical.
+
+**Budget × data (Cycles, interior split; held-out gain, 1.0 = guessing the training mean).**
+
+| cell | train scenes × epochs | gain mean ± sd (median) | escaped (≥ 1.5) | friction / log density in z |
+|---|---|---|---|---|
+| P471e50 | 471 × 50 | 0.501 ± 0.048 (0.481) | 0 / 10 | 0.85 / 0.80 |
+| P471e200 | 471 × 200 | 5.893 ± 1.214 (5.990) | 10 / 10 | 0.90 / 0.87 |
+| P1876e50 | 1876 × 50 | 6.567 ± 0.704 (6.716) | 10 / 10 | 0.94 / 0.91 |
+| P1876e200 | 1876 × 200 | **8.637 ± 0.615** (8.536) | 10 / 10 | 0.96 / 0.95 |
+| M471e200 | MuJoCo, 471 × 200 | 0.766 ± 0.017 | 0 / 10 | 0.28 / −0.01 |
+| M1876e200 | MuJoCo, 1876 × 200 | **0.657 ± 0.071** | **0 / 10** | 0.49 / 0.07 |
+| C471e200 | ctrl (no material), 471 × 200 | 1.002 ± 0.012 | 0 / 5 | ≈ 0 |
+
+| hypothesis | Δ (t) | verdict |
+|---|---|---|
+| H1 budget at 471 | +5.392 (+14.0) | **RISES** |
+| H2 data at 200 epochs | +2.744 (+6.4) | **RISES** |
+| H3 equal steps (471 × 200 − 1876 × 50) | −0.674 (−1.5) | **INCONCLUSIVE** |
+| H4 data at 50 epochs (F40 replication, fresh seeds) | +6.066 (+27.2) | **RISES** |
+| H5 renderer at 471 × 200 | +5.127 (+13.4) | **RISES** |
+| H6 MuJoCo data at 200 epochs (Amendment 1) | −0.109 (−4.7) | **FALLS** |
+| H7 renderer at 1876 × 200 (Amendment 1) | +7.980 (+40.8) | **RISES** |
+| secondary: extrapolation corner, Cycles − MuJoCo | +3.548 (+11.4) | RISES (descriptive) |
+
+On the corner (F38's split, 200 epochs), U-loud (Cycles) scores 4.63 ± 0.70 with 5 of 5 escaped, against Mext (MuJoCo) at 1.08.
+
+**Unity (Cycles ladder, default split, 200 epochs; frozen F28/F29 scripts).**
+- **F28: WITHHELD by its probe gate.** The metallic probe on trained z falls below the 0.25 floor in some ctrl and base seeds (min R² −14.7 and −1.15), although untrained z reads it at 0.95. Post hoc, the fixed-α ridge is unstable where looks carry no physics.
+  - Descriptively, learned_D is tiny at every arm: +0.0004 / +0.0027 / +0.0081 / +0.0035 for ctrl / base / g2 / loud.
+  - H3 disjoint passes. The would-be H2 is "NULL, unreadable" (H2a UNDERPOWERED).
+- **F29: WITHHELD by its retraining gate,** for a reason in A6's design. F29's `TRAIN_GAIN_JOINT` is a constant frozen from **F27b's MuJoCo joint models** (g2 3.625, loud 5.672). Reusing the script byte-identical imported that apparatus-specific number, against which A6's g2 behaviour-only students (min 1.93) fail.
+- **Labelled exploratory reading (not a verdict).** Substituting A6's own joint gains as the retraining reference (ctrl 0.973, base 1.049, g2 2.252, loud 4.626):
+  - all gates pass, and H0 passes (min loud gains 6.08 joint, 7.45 behaviour-only);
+  - **advantage of joint over behaviour-only:** ctrl −0.009 (NULL), base +0.013 (NULL), g2 −0.081 (INCONCLUSIVE), **loud −1.628 (t −1.33, INCONCLUSIVE)**;
+  - on F29's out-of-hull holdout, loud joint scores 7.38 and behaviour-only 9.00;
+  - H3 Spearman(advantage, r) = −0.80, INCONCLUSIVE.
+- **Descriptive.** Behaviour-only and joint students end up with the same material in z: loud friction / log density 0.92 / 0.86 against 0.92 / 0.88, and g2 0.68 / 0.83 against 0.70 / 0.84.
+  - Behaviour-only escapes just as often: g2 3 / 3 and loud 3 / 3.
+  - Render-only students also carry the material: loud 0.86 / 0.81. Their behaviour head is untrained (gain 0.33).
+- **The escaped-only secondary is undefined.** By construction, no ctrl or base seed can escape, and both frozen scripts need a ctrl arm. F28's escaped run crashed on the missing arm, and F29's reported MISSING. This is a design flaw in the secondary: it could not apply to the no-material arms. Disclosed, and not repaired post hoc.
+
+| prediction (§6) | outcome |
+|---|---|
+| P1: G1 passes, 85 % | **TRUE** |
+| P2: H1 RISES, 92 % | **TRUE** |
+| P3: H2 RISES, 45 % | **TRUE** |
+| P4: H3 FALLS 50 % / INCONCLUSIVE 35 % | **INCONCLUSIVE** (the 35 % side) |
+| P5: H4 RISES, 85 % | **TRUE** |
+| P6: H5 RISES, 95 % | **TRUE** |
+| P7: 10 / 10 escape at P471e200, 70 % | **TRUE** |
+| P8: F28 H1 CLEAN 60 %, VOID 10 % | WITHHELD (probe gate); computed CLEAN; not VOID |
+| P9: F29 H0 passes 55 %; H2 POSITIVE 35 % | WITHHELD (retraining gate). Exploratory: H0 passes, H2 INCONCLUSIVE |
+| P10: corner RISES 70 %; Cycles corner gain ≥ 2.0 at 50 % | **TRUE**; **TRUE** (4.63) |
+| P11: H6 RISES 35 %; ≥ 5 / 10 escape 15 %; mean < 1.0 at 60 % | **FALSE** (it FALLS, the 5 % side); **FALSE** (0 / 10); **TRUE** (0.657) |
+| P12: H7 RISES, 92 % | **TRUE** |
+
+**What this shows.**
+- **Both levers work, and neither replaces the other.**
+  - Budget alone takes 471 scenes from 0.50 to 5.89.
+  - Data adds a further +2.74 at 200 epochs (8.64, about 73 % of the cubic oracle's 11.8).
+  - At equal steps the difference (−0.67) is not detectable.
+- **This corrects F40's exploratory reading** ("budget, not data, does most of it"). Budget is necessary to escape at 471 scenes; data improves the escaped model substantially.
+- **The renderer gap survives its strongest test.** MuJoCo pixels with 4× data *and* 4× budget stay below the mean-guess (0.657, 0 of 10 escape), and get *worse* with more data at 200 epochs (H6 FALLS). This is the owner's Amendment 1 test, and its answer at this scale is no.
+- **F38's corner drop was also under-training.** At 200 epochs, Cycles escapes on the extrapolation corner (4.63 vs MuJoCo 1.08).
+- **No unity signature, now in the regime where the essence reaches the pixels and drives behaviour.**
+  - Behaviour-only students learn the same material in z, escape as reliably, and transfer at least as well out of hull (exploratory advantage −1.63 at loud).
+  - Directional coherence stays near zero.
+  - Both frozen verdicts are WITHHELD by gates, so this is reported as the consistent direction of the descriptive and exploratory numbers, not as a registered NULL.
+
+**What it does not show, and what went wrong.**
+- **No registered unity verdict.** F28's gate failed for a real instrument reason. F29's failed because A6 reused a constant tied to F27b's apparatus, which my prereg should have replaced with A6's own joint reference before the freeze.
+- **The escaped-only secondary was mis-designed.**
+- **Scope:** one architecture (P0), box scenes, 128 px, synthetic MuJoCo physics, and an authored appearance coupling (the loud world at gain 8). The test set is 41 interior scenes shared across seeds.
+
+Reproduce (Mac): `docs/BUDGET_UNITY.md` §9. Then `cat runs/a6/verdicts.txt runs/a6/unity/*.txt`. The exploratory F29 reading is `f29_verdicts.main()` with `TRAIN_GAIN_JOINT` set to the U-{arm} own-split gains.
 
 ---
 

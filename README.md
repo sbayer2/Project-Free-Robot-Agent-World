@@ -293,6 +293,16 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 > the training budget, together. The budget part is exploratory, and a
 > registered replication is next ([FINDINGS F40](docs/FINDINGS.md),
 > [`docs/DATA_SCALING.md`](docs/DATA_SCALING.md)).
+>
+> **Registered (F41, 2026-12-24).** With 10 fresh seeds per cell, both training
+> budget and data open the behavior route on Cycles pixels: 471 scenes go from
+> 0.50 at 50 epochs to 5.89 at 200 epochs, and 1,876 scenes at 200 epochs reach
+> 8.64, about 73 % of a perfect-knowledge oracle. MuJoCo pixels never escape,
+> even at 4× data × 4× budget (0.66). Unity still shows no signature: models
+> trained only on behavior learn the same material and transfer at least as well
+> as jointly trained ones. Both frozen unity verdicts were withheld by gates, so
+> this is the consistent direction, not a registered null
+> ([FINDINGS F41](docs/FINDINGS.md), [`docs/BUDGET_UNITY.md`](docs/BUDGET_UNITY.md)).
 
 | Part | State |
 |---|---|
@@ -317,6 +327,7 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 | Trained encoder on Cycles worlds | ✅ F38: material in z RISES (friction 0.42→0.86, density 0.02→0.82); held-out behavior gain falls to chance |
 | Interior holdout: is the behavior drop an edge effect? | ✅ F39: no — MJ_HIGHER; material-informed models fall below the train-mean baseline on interior objects |
 | Labelled-data scaling + training budget | ✅ F40: Cycles-trained behavior gain 0.49 → 6.60; budget (not data) does most of it; MuJoCo ≤ 0.81, ctrl 1.0 |
+| Budget × data + unity re-test (Cycles ladder) | ✅ F41: both levers work (Cycles up to 8.64); MuJoCo never escapes; no unity signature (frozen verdicts withheld by gates) |
 | Coupling-strength ladder: is the limit the world or the architecture? | 📋 preregistered, not run ([ABO_COUPLING.md](docs/ABO_COUPLING.md)); staged — cheap synthetic pilot gates the rest |
 
 ## Repository layout
