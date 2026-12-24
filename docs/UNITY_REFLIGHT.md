@@ -1,8 +1,17 @@
 # A7 — Unity re-flight: is it one understanding or two skills? (F29's design, fresh rule, fixes frozen in advance)
 
-*Status: DRAFT 2, 2026-12-24, Mac session, on the owner's decisions (2026-12-24): keep
-F29's design, drop F29's pass/fail numbers, use a fresh two-sided ±20 % rule, and 70
-runs. The pre-flight (§8) passed.*
+**Status: FROZEN preregistration, 2026-12-24, on the owner's go ("go with 70 runs,
+draft and freeze A7").** Draft 2 is the parent commit, and the pre-flight (§8) passed.
+Nothing in §3–§6 changed at the freeze. The owner added no odds. **The run starts on
+the owner's separate go.**
+
+**§6 is hashed.** Its SHA-256 covers the bytes from the `## 6.` heading line up to the
+`## 7.` heading:
+
+    awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/UNITY_REFLIGHT.md | shasum -a 256
+      1d483d74d272106c2ec9d87e0ca5ffd97b2b71b1a0131e30e6d6286fbcf28c9d
+
+The autopilot runs from a worktree pinned at this freeze commit.
 
 ## 1. Why
 
