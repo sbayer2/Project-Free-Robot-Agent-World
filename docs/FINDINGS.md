@@ -3916,6 +3916,86 @@ forward into A7 (`docs/UNITY_REFLIGHT.md`), which runs on fresh seeds.
   pairs, so |advantage| < 0.05 can essentially never be shown. Under the verbatim
   bars, a true zero reads INCONCLUSIVE.
 
+### F42 — ⭐ Unity re-flight (A7): no unity advantage wherever it can be read. g2 is NULL (joint = specialist within ±6 %), ctrl and base are NULL; the loud primary is WITHHELD because 2 of 44 students never escaped (would-be INCONCLUSIVE: specialist +12.6 % ahead, 90 % CI excludes a +20 % unity edge); F28 is WITHHELD by one ctrl probe
+
+*(Registered. Sources:*
+- *Preregistration: `docs/UNITY_REFLIGHT.md` (A7), frozen at bb33028 after a pre-flight on A6's 38 models, §6 SHA-256 `1d483d74…8c9d`. PR #82.*
+- *Run: 70 trainings, 2026-12-26T03:34Z to 22:57Z. 0 failures, no pauses.*
+- *Grading: `a7_verdicts.py`, the frozen `f28_verdicts.py`, and `a7_f29_footnote.py`. Mac-only.)*
+
+**The question.** Does one shared understanding make a model predict behaviour better
+than a behaviour-only specialist?
+- **Design:** F29's own. Joint vs behaviour-only students, same data, same seeds and
+  the same out-of-hull holdout, on the Cycles ladder at 200 epochs.
+- **Rule:** fresh, two-sided, ±20 % on log gains, sized from noise only. loud is
+  primary.
+
+**Gates.**
+- G1 and G2 pass everywhere.
+- **loud:** the H0 kill switch (every student ≥ 1.5 on the holdout) and the retraining
+  gate (behaviour-only train-world gain ≥ 0.85 × A7 joint 4.63) **fail.** Each failure
+  comes from a single student:
+  - joint seed 27, own-split gain 1.09 (holdout 1.37);
+  - behaviour-only pair 7, own-split 1.42.
+
+  **42 of 44 loud students escaped.** The two stuck students withhold the comparison.
+- **F28:** the probe gate fails on one ctrl model (min R² −0.15), even with the
+  clip-plus-nested fix that passed 38 of 38 development models.
+
+**Results (A7's rule; joint ÷ behaviour-only − 1 on F29's holdout).**
+
+| world | n (joint + specialist) | relative advantage | 90 % CI | verdict |
+|---|---|---|---|---|
+| ctrl | 3 + 3 | −0.2 % | −1.3 % to +0.8 % | **NULL** |
+| base | 3 + 3 | −0.1 % | −9.6 % to +10.5 % | **NULL** |
+| **g2** (material visible, r 0.81) | 5 + 5 | **−0.2 %** | **−6.4 % to +6.3 %** | **NULL** |
+| **loud** (primary) | 22 + 22 | −12.6 % (t −1.03) | −29.8 % to +8.9 % | **WITHHELD** (would be INCONCLUSIVE) |
+| loud, escaped-only (secondary) | 21 + 21 | −11.7 % (t −1.32) | −24.8 % to +3.5 % | INCONCLUSIVE |
+
+- **Holdout means at loud:** joint 6.68 vs specialist 7.47 (medians 6.63 vs 7.81).
+- **F28 (descriptive, gate-withheld):** learned_D ctrl −0.0008, base −0.0036,
+  g2 +0.0051, loud +0.0025. H2 is "NULL (unreadable — H2a UNDERPOWERED)", and H3 passes
+  with no unity evidence at any world.
+- **The F29-rule footnote is withheld** by the same loud retraining gate.
+
+| prediction (§6) | outcome |
+|---|---|
+| P1: loud NEGATIVE 30 %, NULL 30 %, INCONCLUSIVE 35 %, POSITIVE 5 % | WITHHELD; would be INCONCLUSIVE |
+| P2: loud gates pass, 85 % | **FALSE** (2 stuck students) |
+| P3: F28 probe gate passes, 85 % | **FALSE** (one ctrl model at −0.15) |
+| P4: F28 H2 CONTENT, 10 % | not CONTENT (unreadable) |
+| P5: ctrl and base never POSITIVE or NEGATIVE, 90 % | **TRUE** (both NULL) |
+| P6: every loud student escapes, 85 % | **FALSE** (42 / 44) |
+
+**What this shows.**
+- **No unity advantage wherever the instrument can be read.**
+  - At g2, where material is visible (r 0.81) and both students escape, joint and
+    specialist predict behaviour **identically within ±6 %**. That is a registered
+    NULL, tighter than the ±20 % margin.
+  - ctrl and base read NULL, so the instrument reads zero where it should.
+- **At loud, the direction matches A6.** The specialist is ahead by about 12 %, and
+  **the upper 90 % bound (+8.9 %) is below the +20 % unity margin** in both the full
+  and the escaped-only analysis. A unity edge of the size the thesis needs is not
+  supported. This is descriptive only, because the gates withheld the verdict.
+- **Across A6 and A7,** with essence reaching the pixels and driving behaviour, one
+  shared understanding shows no measurable benefit for behaviour prediction at this
+  scale. The F28/F29 headline extends to this regime as a registered NULL at g2, plus a
+  consistent loud direction.
+
+**What went wrong: a second, different design flaw.**
+- **The flaw.** F29's validity gates use the *minimum over every student*. Each student
+  has about a 2–3 % chance of not escaping (A5, A6), so with 44 loud students
+  P(all escape) ≈ 0.977⁴⁴ ≈ 36 %. Raising the seed count for power made this gate more
+  likely to fail than not. The prereg put this risk at 10 %, which is wrong because it
+  did not scale with n.
+- **Why the pre-flight missed it.** A6 had only 8 loud students, all escaped. The
+  lesson: a min-over-students gate must become a fraction or a per-student filter when
+  n is large, and risk tables must be computed, not guessed.
+- **F28's probe fix held on the development set but failed once on fresh seeds.** The
+  instrument remains fragile on worlds without material.
+
+Reproduce (Mac): `docs/UNITY_REFLIGHT.md` §9.
+
 ---
 
 ## 4. Next steps — the gap is NOT intrinsic; the fork is resolved

@@ -303,6 +303,15 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 > as jointly trained ones. Both frozen unity verdicts were withheld by gates, so
 > this is the consistent direction, not a registered null
 > ([FINDINGS F41](docs/FINDINGS.md), [`docs/BUDGET_UNITY.md`](docs/BUDGET_UNITY.md)).
+>
+> **Unity re-test (F42, 2026-12-27).** Is it one understanding or two skills? On
+> the mid-coupling world, a model trained to both draw and predict and a model
+> trained only to predict perform **identically within ±6 %**, a registered null.
+> On the loudest world, the behavior-only specialist is about 12 % ahead, and a
+> +20 % unity edge is ruled out by the 90 % interval. That verdict was formally
+> withheld because 2 of 44 students never trained up. No measurable benefit from
+> one shared essence, at this scale
+> ([FINDINGS F42](docs/FINDINGS.md), [`docs/UNITY_REFLIGHT.md`](docs/UNITY_REFLIGHT.md)).
 
 | Part | State |
 |---|---|
@@ -328,6 +337,7 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 | Interior holdout: is the behavior drop an edge effect? | ✅ F39: no — MJ_HIGHER; material-informed models fall below the train-mean baseline on interior objects |
 | Labelled-data scaling + training budget | ✅ F40: Cycles-trained behavior gain 0.49 → 6.60; budget (not data) does most of it; MuJoCo ≤ 0.81, ctrl 1.0 |
 | Budget × data + unity re-test (Cycles ladder) | ✅ F41: both levers work (Cycles up to 8.64); MuJoCo never escapes; no unity signature (frozen verdicts withheld by gates) |
+| Unity re-flight (joint vs behaviour-only, ±20 % rule) | ✅ F42: g2 NULL (±6 %), ctrl/base NULL; loud withheld (2/44 stuck), specialist ~12 % ahead |
 | Coupling-strength ladder: is the limit the world or the architecture? | 📋 preregistered, not run ([ABO_COUPLING.md](docs/ABO_COUPLING.md)); staged — cheap synthetic pilot gates the rest |
 
 ## Repository layout
