@@ -5,6 +5,10 @@ Draft 1 is the parent commit; nothing in §3–§6 changed at the freeze. The ow
 no odds. **The run starts on the owner's go.** The owner may switch to 12 + 12 (about
 22 h) by amendment *before* the go.
 
+**Amendment 1 (2026-12-27, before the go; the owner chose "slightly tighter"):** 12 + 12
+students (seeds 50–61, about 22 h), up from 10 + 10. This changes only §3's count and §7's
+computed odds. §6, and so its hash, is unchanged.
+
 **§6 is hashed.** Its SHA-256 covers the bytes from the `## 6.` heading line up to the
 `## 7.` heading:
 
@@ -50,10 +54,10 @@ only to predict behaviour (specialist)?
   1876 training boxes and the **41 interior test boxes**, the same test set as F39–F41.
 - **Training:** P0, MLX, lr 2e-4, batch 16, **200 epochs**, CPU-encoded readouts.
 - **Students:**
-  - joint (`U_s50`…`U_s59`): the default loss;
-  - specialist (`B_p0`…`B_p9`): `--render-weight 0`. Pair k shares init seed 50 + k.
-- **Count:** **10 + 10 = 20 trainings, about 19 h.**
-- **Seeds 50–59 are fresh:** A6 used 10–19 and A7 20–41.
+  - joint (`U_s50`…`U_s61`): the default loss;
+  - specialist (`B_p0`…`B_p11`): `--render-weight 0`. Pair k shares init seed 50 + k.
+- **Count:** **12 + 12 = 24 trainings, about 22 h** (Amendment 1).
+- **Seeds 50–61 are fresh:** A6 used 10–19 and A7 20–41.
 - **Not included:** no ctrl, g2 or base arms (A7 registered those), no render-only
   models, and no F28. F28's H2 is unreadable by design at this scale and its probe is
   fragile on worlds without material; its readings across A6/A7 are descriptive and
@@ -104,10 +108,10 @@ test boxes (primary), latent PR (G1), and friction / log density in z (descripti
 
 | risk | computed odds | at risk | note |
 |---|---|---|---|
-| STUCK gate (more than 2 stuck in a side of 10) | about 0.1 % per side at the pooled 2.1 % stuck rate (0 / 30 observed at 1876 scenes) | the verdict | binomial, P(X ≥ 3), n = 10, p = 0.021 |
+| STUCK gate (more than 2 stuck in a side of 12) | about 0.2 % per side at the pooled 2.1 % stuck rate (0 / 30 observed at 1876 scenes) | the verdict | binomial, P(X ≥ 3), n = 12, p = 0.021 |
 | G1 (a collapsed latent) | about 1 % | the verdict | no G1 failure in the about 320 P0 runs of A3–A7 |
-| **the specialist scatters more than the joint** | unknown | precision | detectable at 80 % power if the specialist sd is 0.07 / 0.15 / 0.25: ±11 % / ±19 % / ±31 % |
-| a true gap of 10–20 % reads INCONCLUSIVE | about 20 % (P1) | interpretability | if the specialist sd is 0.15, NULL needs |true gap| < about 10 % |
+| **the specialist scatters more than the joint** | unknown | precision | detectable at 80 % power with 12 + 12 if the specialist sd is 0.07 / 0.15 / 0.25: ±10 % / ±17 % / ±28 % |
+| a true gap of 10–20 % reads INCONCLUSIVE | about 20 % (P1) | interpretability | if the specialist sd is 0.15, NULL needs |true gap| < about 11 % |
 | power-down or restart | low | none (restartable) | watchdog at 7 % |
 
 ## 8. Pre-flight (before the freeze; mechanics only)

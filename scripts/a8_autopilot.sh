@@ -1,5 +1,5 @@
 #!/bin/zsh
-# A8 autopilot (docs/UNITY_INTERIOR.md §9): 20 trainings -> measure -> grade, unattended.
+# A8 autopilot (docs/UNITY_INTERIOR.md §9): 24 trainings -> measure -> grade, unattended.
 # Restartable; works on battery down to A8_MIN_BATT % (default 7), then the watchdog freezes work.
 # Launch: nohup caffeinate -is ~/.cache/pfraw-wt/wt-a8/scripts/a8_autopilot.sh > runs/a8/autopilot.out 2>&1 &
 set -u
@@ -8,7 +8,7 @@ P=$HOME/Project-Free-Robot-Agent-World
 R=$P/runs/a8
 PY=$P/.venv/bin/python
 MIN_BATT=${A8_MIN_BATT:-7}
-N=${A8_N:-10}
+N=${A8_N:-12}
 WORLD=pm_a5_loud_cyR1_L3
 export PYTHONPATH=$C/src
 cd $P; mkdir -p $R
