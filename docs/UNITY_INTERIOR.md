@@ -1,7 +1,15 @@
 # A8 — Unity on familiar-range boxes: joint vs behaviour-only on the interior split
 
-*Status: DRAFT 1, 2026-12-27, Mac session, on the owner's choice of option (c) ("testing
-on boxes inside the training range").*
+**Status: FROZEN preregistration, 2026-12-27, on the owner's choice of option (c).**
+Draft 1 is the parent commit; nothing in §3–§6 changed at the freeze. The owner added
+no odds. **The run starts on the owner's go.** The owner may switch to 12 + 12 (about
+22 h) by amendment *before* the go.
+
+**§6 is hashed.** Its SHA-256 covers the bytes from the `## 6.` heading line up to the
+`## 7.` heading:
+
+    awk '/^## 6\. /{p=1} /^## 7\. /{p=0} p' docs/UNITY_INTERIOR.md | shasum -a 256
+      23be3b5b72c31a6a3740bdae2b5d75af2a20e9b39781e8972db328b7e93c0c8c
 
 ## 1. Why
 
