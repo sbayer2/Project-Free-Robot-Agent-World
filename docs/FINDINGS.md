@@ -3996,6 +3996,70 @@ than a behaviour-only specialist?
 
 Reproduce (Mac): `docs/UNITY_REFLIGHT.md` §9.
 
+### F43 — ⭐ Unity on familiar-range boxes (A8): registered NULL. A model that learns to redraw the boxes *and* predict their behaviour does no better than a behaviour-only specialist (−1.0 %, 90 % CI −8.3 % to +6.9 %, 12 + 12 seeds); both learn the same material (friction 0.96, density 0.94)
+
+*(Registered. Sources:*
+- *Preregistration: `docs/UNITY_INTERIOR.md` (A8), frozen at 5f1e97b. Amendment 1 (12 + 12, before the go) is at 2a43d96, §6 SHA-256 `23be3b5b…0c8c`. PR #84.*
+- *Run: 24 trainings, 2026-12-27T16:35Z to 2026-12-28T14:37Z. 0 failures, no pauses.*
+- *Graded by `a8_verdicts.py`, using A7's rule unchanged. Mac-only.)*
+
+**The question.** The project's thesis, familiar-range version. Joint students learn to
+redraw a box's 16 pictures and to predict its drop / tilt / push behaviour; specialist
+students learn only the behaviour. Does the joint model predict the behaviour of **new
+boxes within the training range** better than the specialist?
+- **World:** the Cycles loud world, 1876 training boxes, 200 epochs.
+- **Test:** the 41 interior boxes, F39–F41's test set.
+- **Students:** 12 + 12 on fresh seeds (50–61). Pairs share init.
+- **Rule:** two-sided, ±20 % on log gains.
+
+**Gates.** G1 passes, and **0 of 24 students are stuck** (the STUCK gate allows up to 2 per
+side).
+
+**Result.**
+
+| | joint | specialist |
+|---|---|---|
+| held-out gain, mean (median) | 8.70 (8.55) | 8.76 (8.56) |
+| per seed | 7.04–10.67 | 7.81–10.29 |
+| log-gain sd | 0.123 | 0.093 |
+| friction / log density in z (median) | 0.955 / 0.945 | 0.958 / 0.943 |
+
+**Relative advantage (joint vs specialist): −1.0 %, t −0.22, 90 % CI −8.3 % to +6.9 %.
+NULL**, with the whole interval inside ±20 % and inside ±10 %.
+
+| prediction (§6) | outcome |
+|---|---|
+| P1: NULL 55 % | **TRUE** |
+| P2: the specialist's point estimate ahead, 70 % | **TRUE** (−1.0 %, negligible) |
+| P3: no student stuck, 90 % | **TRUE** (0 / 24) |
+| P4: specialist log-gain sd ≤ 0.15, 70 % | **TRUE** (0.093) |
+
+**What this shows.**
+- **Learning the looks adds nothing measurable for predicting behaviour** on new boxes
+  in the familiar range. It neither helps nor hurts.
+- **Both students end up with the same material in z.** The behaviour task alone, from
+  path-traced pictures, is enough to extract friction and density.
+- **Read with F42.** Out of range, g2 was a registered NULL within ±6 %, and loud was
+  descriptively at about −12 %, with a +20 % unity edge excluded. Across both kinds of
+  new box, **one shared essence behind looks and behaviour shows no operational benefit
+  at this scale.** F28/F29's summer headline ("unity has no measurable operational
+  signature") now holds in the regime where the essence demonstrably reaches the pixels
+  and drives behaviour, and here as a registered NULL, not a gated one.
+
+**What it does not show.**
+- **No other scales.** It does not rule out a benefit at larger model or data scale, or
+  in a different architecture (P0 only).
+- **One world class.** It covers synthetic box scenes with authored appearance coupling
+  (loud, gain 8), on familiar-range boxes. Out-of-range transfer is F42's.
+- **One unity instrument.** It tests the operational one (joint vs specialist
+  prediction). F28's directional instrument stayed unreadable by its own design, and was
+  not run here.
+- **Correction to the A8 prereg's sizing note.** The joint students' scatter (log sd
+  0.123) came out larger than A6's 0.068 estimate. The interval stayed well inside the
+  margin regardless.
+
+Reproduce (Mac): `docs/UNITY_INTERIOR.md` §9.
+
 ---
 
 ## 4. Next steps — the gap is NOT intrinsic; the fork is resolved
