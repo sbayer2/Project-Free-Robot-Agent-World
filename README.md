@@ -312,6 +312,14 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 > withheld because 2 of 44 students never trained up. No measurable benefit from
 > one shared essence, at this scale
 > ([FINDINGS F42](docs/FINDINGS.md), [`docs/UNITY_REFLIGHT.md`](docs/UNITY_REFLIGHT.md)).
+>
+> **Settled at this scale (F43, 2026-12-28).** On new boxes within the familiar
+> range, a model that learns to both draw the boxes and predict their behavior
+> scores **8.70**, and a behavior-only model **8.76**. The difference is −1 % (90 %
+> range −8 % to +7 %), a registered null. Both learn the same friction and density
+> from the pictures. One shared essence behind looks and behavior gives no measurable
+> benefit here ([FINDINGS F43](docs/FINDINGS.md),
+> [`docs/UNITY_INTERIOR.md`](docs/UNITY_INTERIOR.md)).
 
 | Part | State |
 |---|---|
@@ -338,6 +346,7 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 | Labelled-data scaling + training budget | ✅ F40: Cycles-trained behavior gain 0.49 → 6.60; budget (not data) does most of it; MuJoCo ≤ 0.81, ctrl 1.0 |
 | Budget × data + unity re-test (Cycles ladder) | ✅ F41: both levers work (Cycles up to 8.64); MuJoCo never escapes; no unity signature (frozen verdicts withheld by gates) |
 | Unity re-flight (joint vs behaviour-only, ±20 % rule) | ✅ F42: g2 NULL (±6 %), ctrl/base NULL; loud withheld (2/44 stuck), specialist ~12 % ahead |
+| Unity on familiar-range boxes (joint vs behaviour-only, 12+12) | ✅ F43: registered NULL, −1.0 % (CI −8 % to +7 %); same material learned |
 | Coupling-strength ladder: is the limit the world or the architecture? | 📋 preregistered, not run ([ABO_COUPLING.md](docs/ABO_COUPLING.md)); staged — cheap synthetic pilot gates the rest |
 
 ## Repository layout
