@@ -129,18 +129,45 @@ held-out pitches):**
   read how bouncy the ball is, but not its grip, and the swing depends on
   both together.
 
-**Why A6 ([`docs/BUDGET_UNITY.md`](docs/BUDGET_UNITY.md), frozen
-2026-12-20):**
-- **Practice against bucket size, properly.** Ten fresh clones per camp in a
-  2 × 2 of bucket size and session count, including the fair fight of
-  471 × 200 against 1,876 × 50.
-- **One understanding or two skills?** This is the project's real question,
-  now asked of batters who can see the spin:
-  - **Specialists against an all-rounder (F29).** Does the all-rounder adapt
-    better to a brand-new pitcher?
-  - **The nudge test (F28).** Nudge the batter's sense of "more spin". Do his
-    description and his swing move together?
-  - Both found nothing months ago, but only ever on foggy-window batters.
+**Practice against bucket size, properly (A6 → F41).** Ten fresh clones per
+camp:
+
+| practice (clear view) | gain | escaped |
+|---|---|---|
+| 471 pitches × 50 sessions | 0.50 | 0 / 10 |
+| 471 × 200 | 5.89 | 10 / 10 |
+| 1,876 × 50 | 6.57 | 10 / 10 |
+| 1,876 × 200 | **8.64** | 10 / 10 |
+| foggy window, 1,876 × 200 (his fairest chance) | **0.66** | 0 / 10 |
+
+- **Both levers help:** practice opens the door, and a bigger bucket adds a lot
+  on top.
+- **The fog never lifts,** even with 4× the pitches and 4× the practice.
+
+**One understanding or two skills?** This is the project's real question. It
+compares an **all-rounder** (learns to describe the pitch *and* hit it; joint
+training) with a **specialist** (learns only to hit; behaviour-only), now on
+batters who can see the spin. A difference only counts if it is at least ±20 %.
+
+| test | pitches | all-rounder vs specialist | verdict |
+|---|---|---|---|
+| A7 → **F42**, medium-revealing pitcher (g2) | beyond the practice range | −0.2 % (−6 % to +6 %) | **no difference** |
+| A7 → **F42**, most revealing pitcher (loud) | beyond the practice range | specialist ~13 % ahead | withheld (2 of 44 clones stuck); a +20 % all-rounder edge is ruled out |
+| A8 → **F43**, loud | familiar, inside the range | 8.70 vs 8.76: −1.0 % (−8 % to +7 %) | **no difference** (registered) |
+
+- **The specialist reads the spin just as well** (grippiness 0.96, weight 0.94
+  in `z`), though nobody asked him to describe it. Hitting practice alone
+  teaches what he needs.
+- **Bottom line at this scale:** learning to describe the pitch adds nothing
+  to hitting it, familiar or unfamiliar. The summer's "no unity signature"
+  (F28/F29) now holds, as a registered result, where the essence reaches the
+  pixels and drives behaviour.
+- **Open:** a much bigger model, other architectures or training styles, real
+  objects.
+
+The same story, written for a class, is in the
+[lab notebook](https://claude.ai/artifact/G1eRdPJv4VZaaxavTzX7HJ) (entries
+36–41).
 
 ### Definitions
 
@@ -202,9 +229,11 @@ held-out pitches):**
   - **Since F40 (2026-12-20):** with Blender Cycles renders and a large enough
     training budget, the material in `z` *does* drive held-out behaviour (gain
     6.6 against about 1.0 for shape alone). MuJoCo renders never get there.
-  - That is a prediction result. Whether it is *one* shared understanding or
-    two skills glued together is still open: F28 and F29 found no unity, but
-    only on MuJoCo worlds. A6 re-tests it on Cycles worlds.
+  - That is a prediction result, not unity. **F42 and F43 (2026-12-26/28)**
+    tested unity on the Cycles worlds, where the essence does reach the
+    pixels. A behaviour-only specialist learns the same material and predicts
+    as well as the joint model (F43: −1.0 %, 90 % CI −8.3 % to +6.9 %, a
+    registered NULL). So "glued together" works just as well here too.
 
 The deeper background argument — Li's taxonomy, what Marble is and isn't, and how
 this project relates to it — lives in
@@ -233,6 +262,18 @@ Full setup (including the optional Blender path and Apple-silicon/MLX) is in
 [`docs/HOWTO.md`](docs/HOWTO.md).
 
 ## Status
+
+> **Latest (December 2026, F37–F43).**
+> - **Path-traced pictures carry the material; MuJoCo's don't.** Blender
+>   Cycles renders make friction and density readable at 0.97–0.99 (F37).
+> - **With those pictures and enough training, the model's `z` drives
+>   held-out behaviour:** gain 8.6 against about 1.0 for shape alone and 0.66
+>   for MuJoCo (F40–F41).
+> - **No unity advantage.** Joint training does no better than a
+>   behaviour-only specialist, on out-of-range boxes (F42, NULL where
+>   readable) and on familiar ones (F43, registered NULL).
+>
+> The older headline below describes the MuJoCo-era results.
 
 > **Headline (the F18→F21 arc is closed).** A shared latent *does* learn a small,
 > real coupling between looks and behavior (+0.146, 20 seeds). But the prediction
