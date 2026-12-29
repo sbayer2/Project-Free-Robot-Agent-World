@@ -1,7 +1,12 @@
 # gitleaks allowlist — fingerprints of findings reviewed and accepted as
 # non-secret (e.g. test fixtures or false positives). One fingerprint per line:
 #   <commit>:<file>:<rule-id>:<startline>
-# Currently EMPTY: a full-history `gitleaks detect` is clean (no secrets in the
-# repo). This file is the documented home for any future accepted finding so the
+# Reviewed findings below. Everything else in the full history is clean. This file is the documented home for any future accepted finding so the
 # secret-scan gate keeps failing on genuinely new secrets while ignoring known,
 # reviewed ones.
+
+# 2026-12-28, false positive: in graphify-out/graph.html the embedded vis-network
+# 9.1.6 library (minified, MIT/Apache-2.0) names class methods as key:"methodName",
+# and the generic-api-key rule matched one of them. Not a secret. Fingerprints are
+# per commit, so each graph.html update needs its new one added here after review.
+f07440a6a4c49f6adc27ff0de95aec21c24086b8:graphify-out/graph.html:generic-api-key:39
